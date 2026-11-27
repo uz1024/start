@@ -1,0 +1,3086 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Технологии на каждый день: как устроен цифровой мир</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-main: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --border-color: #E2E8F0;
+      --primary: #2563EB;
+      --primary-hover: #1D4ED8;
+      --success-bg: #DCFCE7;
+      --success-border: #16A34A;
+      --success-text: #15803D;
+      --danger-bg: #FFE4E6;
+      --danger-border: #E11D48;
+      --danger-text: #BE123C;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .option-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      background: #FFFFFF;
+      border: 2px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      color: #0F172A;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    .option-card:hover {
+      border-color: #93C5FD;
+      background: #F8FAFC;
+    }
+
+    .option-card.selected {
+      border-color: #2563EB;
+      background: #EFF6FF;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .option-indicator {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 2px solid #94A3B8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+      flex-shrink: 0;
+      margin-top: 1px;
+      background: #FFFFFF;
+      color: transparent;
+    }
+
+    .option-card.selected .option-indicator {
+      background: #2563EB;
+      border-color: #2563EB;
+      color: #FFFFFF;
+    }
+
+    .timer-warn {
+      background-color: #FEF3C7 !important;
+      border-color: #F59E0B !important;
+      color: #B45309 !important;
+    }
+
+    .timer-danger {
+      background-color: #FFE4E6 !important;
+      border-color: #E11D48 !important;
+      color: #BE123C !important;
+      animation: pulse-danger 1s infinite;
+    }
+
+    @keyframes pulse-danger {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    .giant-score {
+      font-size: clamp(4.5rem, 16vw, 13rem);
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+    }
+
+    select.pair-select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 2px solid #CBD5E1;
+      background-color: #FFFFFF;
+      color: #0F172A;
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    select.pair-select:focus {
+      border-color: #2563EB;
+    }
+
+input.code-input {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 2px solid #CBD5E1;
+      background-color: #FFFFFF;
+      color: #0F172A;
+      font-size: 18px;
+      font-weight: 700;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    input.code-input:focus {
+      border-color: #2563EB;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- СКРЫТАЯ ПАНЕЛЬ УЧИТЕЛЯ (Alt+S или 5 кликов по верхнему бейджу) -->
+  <div id="teacherPanel" class="hidden fixed bottom-4 right-4 z-50 bg-slate-900 text-white p-5 rounded-2xl shadow-2xl border border-slate-700 max-w-md w-full">
+    <div class="flex items-center justify-between border-b border-slate-700 pb-2.5 mb-3">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+        <span class="font-bold text-xs tracking-wider uppercase text-slate-200">Панель учителя (Тест / Демо)</span>
+      </div>
+      <button id="closeTeacherPanelBtn" type="button" class="text-slate-300 hover:text-white text-xs px-2.5 py-1 rounded bg-slate-800 cursor-pointer">
+        Закрыть (Alt+S)
+      </button>
+    </div>
+    <p class="text-xs text-slate-300 mb-3 leading-relaxed">
+      Расписание автостарта: <b>11:35</b> (60 мин, зачёт за 3 ур.), <b>13:15</b> (35 мин, зачёт за 2 ур.), <b>14:05</b> (35 мин, зачёт за 2 ур.).
+    </p>
+    <div class="grid grid-cols-2 gap-2 mb-3">
+      <button id="btnForceStart60" type="button" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition cursor-pointer">
+        ▶ Старт 60 мин (3 ур.)
+      </button>
+      <button id="btnForceStart35" type="button" class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition cursor-pointer">
+        ▶ Старт 35 мин (2 ур.)
+      </button>
+      <button id="btnForceWaiting" type="button" class="bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs py-2 px-3 rounded-xl transition cursor-pointer">
+        ⏳ Экран ожидания
+      </button>
+      <button id="btnForceEndScreen" type="button" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2 px-3 rounded-xl transition cursor-pointer">
+        🏁 Финальный экран
+      </button>
+      <button id="btnResetProgress" type="button" class="col-span-2 bg-rose-700 hover:bg-rose-600 text-white font-bold text-xs py-2 px-3 rounded-xl transition cursor-pointer">
+        ↺ Сбросить баллы, паузу и сгенерировать новый вариант
+      </button>
+    </div>
+    <div>
+      <div class="text-[11px] text-slate-400 mb-1.5 uppercase font-bold">Быстрый переход к этапу:</div>
+      <div class="grid grid-cols-5 gap-1.5" id="teacherStageJump"></div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ОДНОКРАТНОЙ ПАУЗЫ (ДО 5 МИНУТ) -->
+  <div id="pauseOverlay" class="hidden fixed inset-0 z-40 bg-slate-900/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-2 border-amber-400 shadow-2xl max-w-lg w-full p-8 text-center">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold uppercase tracking-wider mb-4">
+        ⏸ Пауза включена
+      </div>
+      <h3 class="text-2xl font-black text-slate-900 mb-2">Личный перерыв (до 5 минут)</h3>
+      <p class="text-sm text-slate-600 mb-6 leading-relaxed">
+        Таймер этапа остановлен. Когда будешь готов продолжить — жми кнопку ниже, иначе через 5 минут урок продолжится сам с той же секунды.
+      </p>
+      <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl py-5 px-6 mb-6">
+        <div class="text-xs font-extrabold uppercase tracking-widest text-amber-800 mb-1">Осталось времени паузы:</div>
+        <div id="pauseCountdownDisplay" class="font-mono-code text-5xl font-black text-amber-600">05:00</div>
+      </div>
+      <button id="btnResumeFromPause" type="button" class="w-full py-3.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow-md transition cursor-pointer">
+        ▶ Вернуться к заданиям
+      </button>
+    </div>
+  </div>
+
+  <!-- 1. ЭКРАН ОЖИДАНИЯ ДО НАЧАЛА УРОКА -->
+  <div id="waitingScreen" class="flex-1 flex flex-col items-center justify-center p-4 md:p-8">
+    <div class="max-w-4xl w-full bg-white rounded-3xl border border-slate-200 shadow-sm p-6 md:p-12 text-center relative overflow-hidden">
+      <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500"></div>
+
+      <!-- Бейдж для вызова панели учителя (5 кликов) -->
+      <div id="secretTeacherBadge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-extrabold tracking-wider uppercase mb-6 cursor-pointer" title="Нажмите 5 раз или Alt+S для панели учителя">
+        <span id="courseMetaBadge">ИНФОРМАЦИОННЫЕ ТЕХНОЛОГИИ • ИНТЕРАКТИВНЫЙ ПРАКТИКУМ</span>
+        <span>•</span>
+        <span id="waitingBadgeModeText">ВВОДНЫЙ ПРАКТИКУМ</span>
+      </div>
+
+      <h1 id="waitingChapterTitle" class="text-3xl md:text-5xl font-black text-slate-900 tracking-tight leading-tight mb-4">
+        Технологии на каждый день: как устроен цифровой мир
+      </h1>
+      <p id="waitingChapterSubtitle" class="text-base md:text-lg text-slate-600 max-w-2xl mx-auto mb-8">
+        Интерактивный практикум из <b>10 этапов</b>. Проверим, насколько уверенно ты ориентируешься в гаджетах, сетях, играх и цифровой безопасности.
+      </p>
+
+      <!-- Таймер до ТОЛЬКО БЛИЖАЙШЕГО времени старта -->
+      <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-6 md:p-8 max-w-2xl mx-auto mb-8">
+        <div id="waitingTargetSlotLabel" class="text-xs font-extrabold uppercase tracking-widest text-slate-500 mb-2">
+          ДО СТАРТА ОСТАЛОСЬ:
+        </div>
+        <div id="waitingCountdown" class="font-mono-code text-5xl md:text-7xl font-black text-blue-600 tracking-tight my-3">
+          00:00:00
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-4 text-sm text-slate-600 mt-4 pt-3 border-t border-slate-200">
+          <div>Сейчас: <span id="systemClockDisplay" class="font-mono-code font-bold text-slate-900">--:--:--</span></div>
+          <span class="text-slate-300">|</span>
+          <div>Старт: <span id="waitingNearestStartInfo" class="font-extrabold text-blue-700">--:--</span></div>
+        </div>
+      </div>
+
+      <!-- Короткие правила -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-left max-w-3xl mx-auto">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <div class="text-blue-700 font-extrabold text-sm mb-1">💡 1. Логика и перерыв</div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Опирайся на логику и собственный опыт с гаджетами и сетью. Если нужно отойти, один раз за урок можно нажать <b>Паузу (до 5 минут)</b>.
+          </p>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <div class="text-emerald-700 font-extrabold text-sm mb-1">🎯 2. Как получить зачёт</div>
+          <p id="waitingPassRuleDesc" class="text-xs text-slate-600 leading-relaxed">
+            Пройди нужные уровни этапа, чтобы статус сверху переключился на <b class="text-emerald-700">ДОСТАТОЧНО (+1 балл)</b>.
+          </p>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <div class="text-amber-700 font-extrabold text-sm mb-1">🛡️ 3. Без прокликивания</div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Перед отправкой ответа даётся пара секунд на чтение вопроса. Ошибки включают штрафную паузу и меняют вариант задания.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. ЭКРАН АКТИВНОГО УРОКА -->
+  <div id="lessonScreen" class="hidden flex-1 flex flex-col">
+    <!-- ВЕРХНЯЯ ЗАКРЕПЛЕННАЯ ПАНЕЛЬ -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col gap-2.5">
+        <!-- Верхний ряд шапки -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span id="headerStageBadge" class="px-3 py-1 rounded-lg bg-blue-600 text-white font-extrabold text-xs uppercase tracking-wider cursor-pointer" title="5 кликов или Alt+S — панель учителя">
+              Этап 1 из 10
+            </span>
+            <div>
+              <h2 id="headerStageTitle" class="text-base md:text-lg font-extrabold text-slate-900 leading-snug">
+                Название этапа
+              </h2>
+              <div class="flex items-center gap-2 text-xs text-slate-500">
+                <span id="headerStageRef">Блок 1</span>
+                <span>•</span>
+                <span id="headerStageSubtitle" class="font-medium text-slate-600">Путь этапа: Знание → Понимание → Применение</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Индикатор 10 этапов (точки) и счётчик баллов -->
+          <div class="flex items-center gap-4">
+            <div id="stageDotsContainer" class="hidden lg:flex items-center gap-1.5"></div>
+            <div class="flex items-center gap-2 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-xl">
+              <div class="text-xs font-bold text-slate-600">Баллы:</div>
+              <div id="headerTotalScore" class="font-mono-code text-sm font-black text-slate-900">0 / 10</div>
+              <div id="headerBonusScore" class="font-mono-code text-xs font-extrabold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700" title="Бонусные баллы за дополнительные задания">+0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Нижний ряд шапки: Флаг усвоения этапа, Кнопка паузы и Таймер этапа -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <!-- Флаг усвоения -->
+          <div id="headerMasteryFlag" class="px-3.5 py-2 rounded-xl border text-xs font-extrabold tracking-wide uppercase flex items-center gap-2 bg-rose-50 border-rose-300 text-rose-800">
+            <span id="headerMasteryIcon" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            <span id="headerMasteryText">СТАТУС: ПОКА 0 БАЛЛОВ</span>
+          </div>
+
+          <!-- Блок паузы и таймера текущего этапа -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="btnStudentPause" type="button" class="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5">
+              <span>⏸ Пауза (1 раз • до 5 мин)</span>
+            </button>
+
+            <div id="headerTimerBox" class="flex items-center gap-2.5 px-4 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Осталось на этап:</span>
+              <span id="headerStageTimer" class="font-mono-code text-xl md:text-2xl font-black tracking-tight">06:00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ОСНОВНАЯ РАБОЧАЯ ОБЛАСТЬ ЭТАПА -->
+    <main class="max-w-5xl w-full mx-auto px-4 py-6 flex-1 flex flex-col gap-5">
+      <!-- Степпер уровней внутри текущего этапа -->
+      <div id="levelStepper" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5"></div>
+
+      <!-- Карточка активного задания -->
+      <div id="taskWorkspace" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 md:p-8 flex-1 flex flex-col justify-between"></div>
+    </main>
+  </div>
+
+  <!-- 3. ФИНАЛЬНЫЙ ЭКРАН (ДЛЯ УЧИТЕЛЯ ЧЕРЕЗ ВЕСЬ КЛАСС) -->
+  <div id="finalScreen" class="hidden flex-1 flex flex-col items-center justify-center p-6 min-h-screen bg-emerald-100">
+    <div id="finalCard" class="max-w-5xl w-full rounded-3xl border-4 border-emerald-500 p-8 md:p-12 text-center shadow-xl bg-white">
+      <div id="finalStatusBadge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-widest mb-2 bg-emerald-100 text-emerald-800 border border-emerald-300">
+        ПРАКТИКУМ ЗАВЕРШЁН • ТВОЙ РЕЗУЛЬТАТ
+      </div>
+
+      <h1 id="finalChapterTitle" class="text-xl md:text-2xl font-extrabold text-slate-700 mt-1">
+        Технологии на каждый день: как устроен цифровой мир
+      </h1>
+
+      <!-- Сверхкрупный балл для обзора учителем через весь класс -->
+      <div id="finalGiantScore" class="giant-score font-mono-code font-black my-4 text-emerald-600">
+        0 / 10
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-4 mb-8">
+        <div class="px-5 py-2.5 rounded-2xl bg-slate-100 border border-slate-200 text-sm font-bold text-slate-700">
+          Пройдено уровней: <span id="finalLevelsCount" class="font-mono-code font-black text-slate-900">0 / 30</span>
+        </div>
+        <div class="px-5 py-2.5 rounded-2xl bg-indigo-50 border border-indigo-200 text-sm font-bold text-indigo-900">
+          Бонусных задач: <span id="finalBonusCount" class="font-mono-code font-black text-indigo-700">+0</span>
+        </div>
+      </div>
+
+      <!-- Сводка по каждому из 10 этапов -->
+      <div id="finalStageBreakdown" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-left"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /***********************************************************************
+       * 0. УТИЛИТЫ РАНДОМИЗАЦИИ (ДОСТУПНЫ ВО ВСЕХ МОДУЛЯХ ЭТАПОВ)
+       ***********************************************************************/
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const temp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = temp;
+        }
+        return copy;
+      }
+
+      function pickOne(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function pickMany(arr, count) {
+        return shuffle(arr).slice(0, count);
+      }
+
+      /***********************************************************************
+       * 1. МЕТАДАННЫЕ УРОКА И ИЗОЛИРОВАННЫЕ МОДУЛИ ЭТАПОВ (1..10 + БОНУСЫ)
+       ***********************************************************************/
+      const LESSON_META = {
+        StorageKey: "it_everyday_tech_v2_state",
+        courseBadge: "ИНФОРМАЦИОННЫЕ ТЕХНОЛОГИИ • ИНТЕРАКТИВНЫЙ ПРАКТИКУМ",
+        chapterTitle: "Технологии на каждый день: как устроен цифровой мир",
+        chapterSubtitle: "Интерактивный практикум из <b>10 этапов</b>. Проверим, насколько уверенно ты ориентируешься в гаджетах, сетях, играх и цифровой безопасности."
+      };
+
+      // === НАЧАЛО НЕЗАВИСИМЫХ МОДУЛЕЙ ЭТАПОВ (ЗАМЕНЯЮТСЯ НА ШАГАХ 2–5) ===
+const STAGE_01 = {
+        id: 1,
+        title: "Цифровой контент вокруг нас: текст, фото, звук и видео",
+        shortName: "1. Контент",
+        ref: "Блок 1 • Типы данных и медиа",
+        duration60Sec: 360,
+        duration35Sec: 180,
+        levels: [
+          // Уровень 1 • Знание (matching, пул 5 -> выбор 4)
+          function () {
+            const pool = [
+              {
+                left: "Голосовое сообщение другу в мессенджере",
+                right: "Звуковая (аудио) информация"
+              },
+              {
+                left: "Скриншот расписания уроков с экрана телефона",
+                right: "Графическая информация"
+              },
+              {
+                left: "Короткий вертикальный ролик с музыкой и титрами",
+                right: "Видео (мультимедиа)"
+              },
+              {
+                left: "Список дел, набранный в приложении «Заметки»",
+                right: "Текстовая информация"
+              },
+              {
+                left: "Счётчик шагов и пульса за день в фитнес-браслете",
+                right: "Числовая информация"
+              }
+            ];
+            return {
+              type: "matching",
+              badge: "Уровень 1 • Знание (Блок 1)",
+              prompt: "Определи, к какому виду цифровой информации относится каждое привычное действие на смартфоне:",
+              hintRef: "Подумай, что именно фиксирует устройство в каждом случае: буквы, картинку, звуковую волну, смену кадров или точные цифры.",
+              pairs: pickMany(pool, 4),
+              choices: [
+                "Звуковая (аудио) информация",
+                "Графическая информация",
+                "Видео (мультимедиа)",
+                "Текстовая информация",
+                "Числовая информация"
+              ]
+            };
+          },
+
+          // Уровень 2 • Понимание (single, 3 сценария)
+          function () {
+            const variants = [
+              {
+                q: "Если отправить фотографию конспекта в мессенджере «как файл» (без сжатия), текст на ней читается намного чётче, чем при обычной отправке. Почему?",
+                ok: "Мессенджер передаёт исходный снимок целиком, не урезая его разрешение и мелкие детали",
+                w1: "Отправка файлом включает специальную подсветку камеры на телефоне получателя",
+                w2: "Обычная отправка переводит фотографию в чёрно-белый текстовый документ",
+                w3: "Файлы всегда передаются по Bluetooth, даже если собеседник в другом городе",
+                hint: "При обычной отправке мессенджеры экономят трафик и автоматически сжимают картинку, из-за чего мелкие детали смазываются."
+              },
+              {
+                q: "Ты сделал скриншот схемы, обрезал его и сильно приблизил на экране — края линий и букв стали похожи на «лесенки» из квадратиков. В чём причина?",
+                ok: "Обычное цифровое изображение состоит из сетки пикселей, которые становятся видны при сильном увеличении",
+                w1: "На экране смартфона в этот момент отключилась половина подсветки",
+                w2: "Смартфон не успел скачать шрифт из интернета, поэтому заменил буквы квадратами",
+                w3: "Любая картинка портится, если её открыть больше двух раз подряд",
+                hint: "Вспомни, из каких крошечных цветных точек строится обычная (растровая) фотография или скриншот."
+              },
+              {
+                q: "Двухминутное видео с концерта занимает на телефоне в десятки раз больше памяти, чем двухминутная голосовая заметка. Почему так происходит?",
+                ok: "Видео хранит не только звуковую дорожку, но и десятки сменяющихся кадров-картинок каждую секунду",
+                w1: "Во время видеосъёмки микрофон записывает звук в сто раз громче, чем в диктофоне",
+                w2: "Смартфон автоматически сохраняет каждое видео сразу в десяти скрытых копиях",
+                w3: "Голосовые сообщения вообще не занимают места в памяти телефона",
+                hint: "Представь, из чего состоит одна секунда видео: это 30–60 отдельных фотографий подряд плюс звук."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "single",
+              badge: "Уровень 2 • Понимание (Блок 1)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle([
+                { label: v.ok, correct: true },
+                { label: v.w1, correct: false },
+                { label: v.w2, correct: false },
+                { label: v.w3, correct: false }
+              ])
+            };
+          },
+
+          // Уровень 3 • Применение (input с тёмной карточкой, 4 сценария, только кириллица)
+          function () {
+            const cases = [
+              {
+                title: "КЕЙС №1 • АФИША ДЛЯ ПЕЧАТИ",
+                desc: "Нужно отправить дизайнеру школьной газеты фото макета для печати на большом плакате А3.",
+                specs: "Сеть: быстрый Wi-Fi • По краям кадра: лишний край парты • Требование типографии: исходник без потери резкости",
+                answer: "ФАЙЛ-ДЕТАЛИ-ОБРЕЗАТЬ",
+                hint: "Для печати нужен исходник без сжатия (ФАЙЛ), важны ДЕТАЛИ, а лишний край парты лучше ОБРЕЗАТЬ."
+              },
+              {
+                title: "КЕЙС №2 • РАСПИСАНИЕ В ПОЕЗДКЕ",
+                desc: "Ты за городом, нужно срочно скинуть в чат фото расписания автобусов, чтобы друзья успели на рейс.",
+                specs: "Сеть: слабая (1 деление) • Кадр: ровный, ничего лишнего • Главное: чтобы фото дошло за пару секунд",
+                answer: "СЖАТИЕ-ТРАФИК-ОСТАВИТЬ",
+                hint: "При слабой сети выбирают СЖАТИЕ и приоритет ТРАФИК, а ровный кадр без лишнего можно ОСТАВИТЬ как есть."
+              },
+              {
+                title: "КЕЙС №3 • СМЕШНОЙ МОМЕНТ В ПОЕЗД",
+                desc: "Хочешь переслать другу в дорогу 15-секундный смешной момент из длинного трёхминутного видео.",
+                specs: "Сеть у друга: почти кончился мобильный трафик • Лишнее: 2 мин 45 сек пустой съёмки • Качество: для просмотра на маленьком экране",
+                answer: "СЖАТИЕ-ТРАФИК-ОБРЕЗАТЬ",
+                hint: "Чтобы не сжечь другу остатки интернета, ролик нужно ОБРЕЗАТЬ до 15 секунд и отправить через СЖАТИЕ (приоритет — ТРАФИК)."
+              },
+              {
+                title: "КЕЙС №4 • ФОТО ДЛЯ ВЫПУСКНОГО АЛЬБОМА",
+                desc: "Передаёшь общий снимок компании для печати в фотоальбоме.",
+                specs: "Сеть: стабильный домашний Wi-Fi • Кадр: по самым краям стоят люди, резать нельзя • Требование: максимальное качество исходника",
+                answer: "ФАЙЛ-ДЕТАЛИ-ОСТАВИТЬ",
+                hint: "Для альбома отправляем как ФАЙЛ ради сохранения ДЕТАЛИ, а кадр с людьми по краям нужно ОСТАВИТЬ целиком."
+              }
+            ];
+            const c = pickOne(cases);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (Блок 1)",
+              prompt:
+                "Разбери задачу и собери код настроек отправки (3 слова через дефис):" +
+                '<span class="block mt-3 rounded-2xl bg-slate-900 text-slate-100 p-4 text-sm font-normal border border-slate-700 shadow-sm">' +
+                  '<span class="block text-[11px] font-mono-code font-bold uppercase tracking-wider text-sky-400 mb-1.5">' + c.title + '</span>' +
+                  '<span class="block leading-relaxed mb-2.5">' + c.desc + '</span>' +
+                  '<span class="block font-mono-code text-xs bg-slate-800 rounded-xl p-3 text-emerald-300 border border-slate-700">' + c.specs + '</span>' +
+                '</span>',
+              helperAlphabet: "Формат (кириллица): [ФАЙЛ или СЖАТИЕ]-[ДЕТАЛИ или ТРАФИК]-[ОБРЕЗАТЬ или ОСТАВИТЬ]",
+              placeholder: "СЛОВО-СЛОВО-СЛОВО",
+              expectedAnswer: c.answer,
+              hintRef: c.hint
+            };
+          }
+        ]
+      };
+
+      const STAGE_02 = {
+        id: 2,
+        title: "Память на нуле: почему игра занимает больше места, чем фото",
+        shortName: "2. Память и вес",
+        ref: "Блок 2 • Объём и хранение",
+        duration60Sec: 360,
+        duration35Sec: 240,
+        levels: [
+          // Уровень 1 • Знание (matching, пул 5 -> выбор 4)
+          function () {
+            const pool = [
+              {
+                left: "Короткая текстовая заметка на 10 строчек",
+                right: "Несколько килобайт (КБ)"
+              },
+              {
+                left: "Одна обычная фотография со смартфона или песня",
+                right: "Около 3–6 мегабайт (МБ)"
+              },
+              {
+                left: "Минутный видеоролик в хорошем качестве (Full HD)",
+                right: "Около 100–150 мегабайт (МБ)"
+              },
+              {
+                left: "Крупная современная 3D-игра с открытым миром",
+                right: "От 10 до 25 гигабайт (ГБ)"
+              },
+              {
+                left: "Большой диск для архива игр и семейных видео за много лет",
+                right: "1–2 терабайта (ТБ)"
+              }
+            ];
+            return {
+              type: "matching",
+              badge: "Уровень 1 • Знание (Блок 2)",
+              prompt: "Сопоставь привычные файлы и устройства с их реальным объёмом памяти:",
+              hintRef: "Помни порядок роста единиц: КБ (крошечный текст) → МБ (фото, песни, короткие видео) → ГБ (крупные игры и фильмы) → ТБ (огромные диски).",
+              pairs: pickMany(pool, 4),
+              choices: [
+                "Несколько килобайт (КБ)",
+                "Около 3–6 мегабайт (МБ)",
+                "Около 100–150 мегабайт (МБ)",
+                "От 10 до 25 гигабайт (ГБ)",
+                "1–2 терабайта (ТБ)"
+              ]
+            };
+          },
+
+          // Уровень 2 • Понимание (multi, 3 сценария)
+          function () {
+            const variants = [
+              {
+                q: "Смартфон пишет «Недостаточно памяти», а тебе нужно освободить место, НЕ потеряв переписки, нужные фото и сохранения в офлайн-играх. Какие действия безопасны и реально помогут?",
+                hint: "Временные копии (кэш) и корзина галереи удаляются безопасно, а вот «Очистка данных» приложения стирает вход и сохранения.",
+                options: [
+                  { label: "Очистить кэш мессенджера в его настройках (чаты останутся, а временные копии удалятся)", correct: true },
+                  { label: "Очистить папку «Недавно удалённые» (Корзину) в галерее — фото оттуда всё ещё занимают место", correct: true },
+                  { label: "Удалить скачанные в запас серии или офлайн-карты, которые больше не нужны", correct: true },
+                  { label: "Нажать «Очистить данные» у офлайн-игры — это уберёт мусор, а прогресс останется", correct: false },
+                  { label: "Уменьшить яркость экрана — от этого сразу освободится несколько гигабайт", correct: false }
+                ]
+              },
+              {
+                q: "Ты снимаешь видео на смартфон. Какие изменения настроек ЗАМЕТНО увеличат вес (размер в МБ) готового ролика?",
+                hint: "Чем больше деталей в каждом кадре (разрешение), чем больше кадров в секунду и чем длиннее ролик, тем больше данных нужно записать.",
+                options: [
+                  { label: "Переключение съёмки с обычного HD на сверхчёткое 4K", correct: true },
+                  { label: "Увеличение плавности с 30 до 60 кадров в секунду (60 FPS)", correct: true },
+                  { label: "Увеличение длительности ролика с 1 минуты до 5 минут", correct: true },
+                  { label: "Включение режима «Не беспокоить» перед нажатием кнопки записи", correct: false },
+                  { label: "Увеличение громкости динамика на телефоне при просмотре ролика", correct: false }
+                ]
+              },
+              {
+                q: "Отметь ВСЕ верные утверждения о памяти и единицах её измерения:",
+                hint: "1 ГБ — это примерно тысяча (1024) мегабайт, часть памяти нового гаджета всегда занята системой, а кэш можно безопасно чистить.",
+                options: [
+                  { label: "1 гигабайт примерно в тысячу раз больше 1 мегабайта (точнее, 1024 МБ)", correct: true },
+                  { label: "В новом телефоне на 128 ГБ пользователю доступно меньше, потому что часть места занимает операционная система", correct: true },
+                  { label: "Кэш соцсетей и браузера — это временные копии картинок и роликов, которые можно безопасно очищать", correct: true },
+                  { label: "1 килобайт больше 1 гигабайта, потому что килобайты используют для больших игр", correct: false },
+                  { label: "Если закрыть игру, её файлы сами удаляются с телефона до следующего запуска", correct: false }
+                ]
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "multi",
+              badge: "Уровень 2 • Понимание (Блок 2)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle(v.options)
+            };
+          },
+
+          // Уровень 3 • Применение (input с тёмной карточкой, устный счёт, только кириллица + цифры)
+          function () {
+            const cases = [
+              {
+                title: "ХРАНИЛИЩЕ СМАРТФОНА • ОБНОВЛЕНИЕ ИГРЫ",
+                specs: "Доступно на телефоне: 60 ГБ | Сейчас занято: 56 ГБ | Нужно под обновление: 10 ГБ",
+                cleanup: "Безопасные пункты очистки (выбери ОДИН подходящий): КОРЗИНА = 3 ГБ • ВИДЕО (скачанные сериалы) = 8 ГБ",
+                answer: "4-ВИДЕО-2",
+                hint: "Сейчас свободно 60 - 56 = 4 ГБ. С КОРЗИНОЙ будет 7 ГБ (мало для 10 ГБ), а с ВИДЕО станет 4 + 8 = 12 ГБ. После обновления останется 12 - 10 = 2 ГБ."
+              },
+              {
+                title: "ХРАНИЛИЩЕ СМАРТФОНА • УСТАНОВКА НОВОЙ ИГРЫ",
+                specs: "Доступно на телефоне: 100 ГБ | Сейчас занято: 95 ГБ | Нужно под игру: 12 ГБ",
+                cleanup: "Безопасные пункты очистки (выбери ОДИН подходящий): КОРЗИНА (удалённые ролики) = 9 ГБ • МУЗЫКА (офлайн-треки) = 4 ГБ",
+                answer: "5-КОРЗИНА-2",
+                hint: "Сейчас свободно 100 - 95 = 5 ГБ. С МУЗЫКОЙ станет 9 ГБ (не хватит на 12 ГБ), а с КОРЗИНОЙ будет 5 + 9 = 14 ГБ. Остаток после установки: 14 - 12 = 2 ГБ."
+              },
+              {
+title: "ХРАНИЛИЩЕ ПЛАНШЕТА • МЕСТО ПОД ПРОЕКТ",
+                specs: "Доступно на планшете: 50 ГБ | Сейчас занято: 42 ГБ | Нужно под проект: 11 ГБ",
+                cleanup: "Безопасные пункты очистки (выбери ОДИН подходящий): АРХИВ (старые загрузки) = 6 ГБ • МУЗЫКА (скачанные треки) = 2 ГБ",
+                answer: "8-АРХИВ-3",
+                hint: "Сейчас свободно 50 - 42 = 8 ГБ. С МУЗЫКОЙ выйдет 10 ГБ (меньше 11 ГБ), а с АРХИВОМ станет 8 + 6 = 14 ГБ. После записи 11 ГБ останется 14 - 11 = 3 ГБ."
+              }
+            ];
+            const c = pickOne(cases);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (Блок 2)",
+              prompt:
+                "Посчитай в уме и собери диагностический код из 3 частей через дефис: (1) сколько ГБ свободно сейчас, (2) какой ОДИН пункт очистить, чтобы хватило места, (3) сколько ГБ останется свободно после установки:" +
+                '<span class="block mt-3 rounded-2xl bg-slate-900 text-slate-100 p-4 text-sm font-normal border border-slate-700 shadow-sm">' +
+                  '<span class="block text-[11px] font-mono-code font-bold uppercase tracking-wider text-sky-400 mb-2">' + c.title + '</span>' +
+                  '<span class="block font-mono-code text-xs bg-slate-800 rounded-xl p-3 text-amber-300 border border-slate-700 mb-2">' + c.specs + '</span>' +
+                  '<span class="block font-mono-code text-xs bg-slate-800 rounded-xl p-3 text-emerald-300 border border-slate-700">' + c.cleanup + '</span>' +
+                '</span>',
+              helperAlphabet: "Формат (цифры и кириллица): ЧИСЛО-[КОРЗИНА / ВИДЕО / МУЗЫКА / АРХИВ]-ЧИСЛО",
+              placeholder: "22-ПУНКТ-33",
+              expectedAnswer: c.answer,
+              hintRef: c.hint
+            };
+          }
+        ]
+      };
+
+      const STAGE_03 = {
+        id: 3,
+        title: "Внутри гаджета: почему тормозит игра и садится батарея",
+        shortName: "3. Железо и FPS",
+        ref: "Блок 3 • Устройство гаджетов",
+        duration60Sec: 360,
+        duration35Sec: 240,
+        levels: [
+          // Уровень 1 • Знание (matching, пул 5 -> выбор 4)
+          function () {
+            const pool = [
+              {
+                left: "Процессор (CPU)",
+                right: "Выполняет расчёты и управляет работой всех программ"
+              },
+              {
+                left: "Оперативная память (ОЗУ / RAM)",
+                right: "Временно держит открытые прямо сейчас игры и вкладки"
+              },
+              {
+                left: "Накопитель (SSD / флеш-память)",
+                right: "Долговременно хранит фото, систему и файлы даже без питания"
+              },
+              {
+                left: "Видеочип / видеокарта (GPU)",
+                right: "Отрисовывает 3D-графику, освещение и кадры в играх"
+              },
+              {
+                left: "Гироскоп и акселерометр",
+                right: "Определяют поворот и наклон смартфона в руках"
+              }
+            ];
+            return {
+              type: "matching",
+              badge: "Уровень 1 • Знание (Блок 3)",
+              prompt: "Сопоставь компоненты смартфона или компьютера с тем, за что они отвечают:",
+              hintRef: "Не путай два вида памяти: ОЗУ — это быстрый «рабочий стол» для текущих задач, а накопитель (SSD) — «шкаф» для долгого хранения.",
+              pairs: pickMany(pool, 4),
+              choices: [
+                "Выполняет расчёты и управляет работой всех программ",
+                "Временно держит открытые прямо сейчас игры и вкладки",
+                "Долговременно хранит фото, систему и файлы даже без питания",
+                "Отрисовывает 3D-графику, освещение и кадры в играх",
+                "Определяют поворот и наклон смартфона в руках"
+              ]
+            };
+          },
+
+          // Уровень 2 • Понимание (single, 3 сценария)
+          function () {
+            const variants = [
+              {
+                q: "Ты свернул игру, чтобы ответить в чате и открыть десяток вкладок в браузере. Возвращаешься в игру — а она загружается с нуля. Что произошло внутри телефона?",
+                ok: "Не хватило оперативной памяти (ОЗУ), и система выгрузила свёрнутую игру, чтобы освободить место другим приложениям",
+                w1: "На накопителе закончилось место для фотографий, поэтому телефон удалил игру",
+                w2: "Сбился гироскоп, из-за чего игра не поняла, как повернуть экран",
+                w3: "У экрана закончился лимит кадров на сегодня, и игра сбросилась",
+                hint: "За то, сколько приложений могут одновременно «висеть» открытыми в фоне, отвечает оперативная память (ОЗУ)."
+              },
+              {
+                q: "Первые 10 минут 3D-игра идёт идеально плавно (60 FPS), но затем смартфон сильно нагревается, и кадры резко проседают до 25 FPS. В чём причина?",
+                ok: "Включилась защита от перегрева (троттлинг): процессор специально снизил мощность, чтобы не перегреться",
+                w1: "За 10 минут процессор физически износился и навсегда потерял скорость",
+                w2: "Игра автоматически переключилась на старый режим графики из-за тёмного времени суток",
+                w3: "В накопителе закончились мегабайты, пока персонаж бегал по карте",
+                hint: "Электроника боится перегрева: когда корпус слишком горячий, система принудительно сбрасывает частоты процессора."
+              },
+              {
+                q: "Впереди долгая дорога, а зарядки нет. Какое сочетание действий продлит работу смартфона сильнее всего?",
+                ok: "Уменьшить яркость экрана, выключить ненужный поиск Wi-Fi/Bluetooth/GPS и включить режим энергосбережения",
+                w1: "Удалить половину старых фотографий из галереи и почистить историю браузера",
+                w2: "Выкрутить яркость на максимум, чтобы быстрее читать сообщения и меньше смотреть в экран",
+                w3: "Выключить звук уведомлений, оставив запущенную 3D-игру свёрнутой в фоне",
+                hint: "Главные «пожиратели» батареи — это яркая подсветка экрана, радиомодули (поиск сети/GPS) и тяжёлые фоновые процессы."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "single",
+              badge: "Уровень 2 • Понимание (Блок 3)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle([
+                { label: v.ok, correct: true },
+                { label: v.w1, correct: false },
+                { label: v.w2, correct: false },
+                { label: v.w3, correct: false }
+              ])
+            };
+          },
+
+          // Уровень 3 • Применение (input с тёмной карточкой телеметрии, кириллица + цифры)
+          function () {
+            const cases = [
+              {
+                title: "ТЕЛЕМЕТРИЯ НОУТБУКА • ФРИЗЫ В ИГРЕ",
+                metrics: "ОЗУ: 98% (открыто 28 вкладок браузера) • Температура: 62 °C (норма) • Видеокарта: 55% (есть запас)",
+                note: "Симптом: резкие подвисания при повороте камеры. При свободной памяти ноутбук уверенно держит 60 FPS.",
+                answer: "ОЗУ-ЗАКРЫТЬ-60",
+                hint: "ОЗУ забито на 98% — значит причина ОЗУ, нужно ЗАКРЫТЬ лишние вкладки, а лимит оставить 60 FPS."
+              },
+              {
+                title: "ТЕЛЕМЕТРИЯ СМАРТФОНА • ПРОСАДКА КАДРОВ ЧЕРЕЗ 15 МИНУТ",
+                metrics: "ОЗУ: 50% (норма) • Температура: 47 °C (перегрев, в толстом чехле на зарядке) • Видеочип: сбросил частоту",
+                note: "Симптом: сначала 60 FPS, затем резкие лаги. Чтобы корпус не грелся, нужно убрать нагрев и временно ограничить частоту до 30 FPS.",
+                answer: "НАГРЕВ-ОХЛАДИТЬ-30",
+                hint: "Температура 47 °C на зарядке — явный НАГРЕВ. Нужно ОХЛАДИТЬ смартфон (снять с зарядки и чехол) и поставить щадящий лимит 30."
+              },
+              {
+                title: "ТЕЛЕМЕТРИЯ СМАРТФОНА • СЛАБЫЕ КАДРЫ С ПЕРВОЙ СЕКУНДЫ",
+                metrics: "ОЗУ: 60% (норма) • Температура: 37 °C (норма) • Видеочип (GPU): 100% (включены Ультра-тени и отражения)",
+                note: "Симптом: стабильно 18 FPS с самого запуска. Если снизить настройки графики до средних, чип стабильно держит 60 FPS.",
+                answer: "ВИДЕО-СНИЗИТЬ-60",
+                hint: "На 100% загружен видеочип (ВИДЕО). Нужно СНИЗИТЬ настройки графики (убрать ультра-тени), тогда устройство потянет 60 FPS."
+              }
+            ];
+            const c = pickOne(cases);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (Блок 3)",
+              prompt:
+                "Изучи отчёт диагностики и собери код исправления: (1) главная причина лагов, (2) первое действие, (3) целевой лимит FPS:" +
+                '<span class="block mt-3 rounded-2xl bg-slate-900 text-slate-100 p-4 text-sm font-normal border border-slate-700 shadow-sm">' +
+                  '<span class="block text-[11px] font-mono-code font-bold uppercase tracking-wider text-sky-400 mb-2">' + c.title + '</span>' +
+                  '<span class="block font-mono-code text-xs bg-slate-800 rounded-xl p-3 text-amber-300 border border-slate-700 mb-2">' + c.metrics + '</span>' +
+                  '<span class="block text-xs text-slate-200 leading-relaxed">' + c.note + '</span>' +
+                '</span>',
+              helperAlphabet: "Формат (кириллица и цифры): [ОЗУ / НАГРЕВ / ВИДЕО]-[ЗАКРЫТЬ / ОХЛАДИТЬ / СНИЗИТЬ]-[30 / 60]",
+              placeholder: "ПРИЧИНА-ДЕЙСТВИЕ-55",
+              expectedAnswer: c.answer,
+              hintRef: c.hint
+            };
+          }
+        ]
+      };
+
+const STAGE_04 = {
+        id: 4,
+        title: "Система и приложения: ОС, разрешения и обновления",
+        shortName: "4. ОС и софт",
+        ref: "Блок 4 • Программы и настройки",
+        duration60Sec: 360,
+        duration35Sec: 180,
+        levels: [
+          // Уровень 1 • Знание (matching, пул 5 -> выбор 4)
+          function () {
+            const pool = [
+              {
+                left: "Android, iOS, Windows, macOS",
+                right: "Операционная система (управляет всем устройством)"
+              },
+              {
+                left: "Chrome, Safari, Яндекс Браузер",
+                right: "Браузер (программа для открытия сайтов)"
+              },
+              {
+                left: "Google Play, App Store, RuStore",
+                right: "Официальный магазин приложений"
+              },
+              {
+                left: "Файлы .apk или .exe с неизвестного форума",
+                right: "Установщик из непроверенного источника"
+              },
+              {
+                left: "Системное обновление (патч безопасности)",
+                right: "Исправление ошибок и закрытие уязвимостей"
+              }
+            ];
+            return {
+              type: "matching",
+              badge: "Уровень 1 • Знание (Блок 4)",
+              prompt: "Разберись, за что отвечает каждый элемент программной начинки телефона или компьютера:",
+              hintRef: "Операционная система — это «фундамент», поверх которого работают браузеры, игры и магазины приложений.",
+              pairs: pickMany(pool, 4),
+              choices: [
+                "Операционная система (управляет всем устройством)",
+                "Браузер (программа для открытия сайтов)",
+                "Официальный магазин приложений",
+                "Установщик из непроверенного источника",
+                "Исправление ошибок и закрытие уязвимостей"
+              ]
+            };
+          },
+
+          // Уровень 2 • Понимание (multi, 3 сценария)
+          function () {
+            const variants = [
+              {
+                q: "Ты установил простой офлайн-фонарик, а он при первом запуске запрашивает целый список разрешений. Какие запросы явно ЛИШНИЕ и подозрительные?",
+                hint: "Подумай, что реально нужно фонарику для свечения, а какие права дают чужой программе доступ к твоей личной жизни.",
+                options: [
+                  { label: "Доступ к списку контактов и истории звонков", correct: true },
+                  { label: "Разрешение на чтение и отправку SMS-сообщений", correct: true },
+                  { label: "Отслеживание точной геолокации (GPS) в фоновом режиме", correct: true },
+                  { label: "Управление вспышкой камеры (без неё светодиод не загорится)", correct: false },
+                  { label: "Запрет экрану гаснуть, пока ты светишь фонариком", correct: false }
+                ]
+              },
+              {
+                q: "Почему опасно скачивать «взломанные» игры и моды из случайных чатов и с неизвестных сайтов?",
+                hint: "Неофициальные установщики никто не проверяет на скрытый вредоносный код перед публикацией.",
+                options: [
+                  { label: "Внутрь установщика легко вшить вирус, который ворует пароли и аккаунты", correct: true },
+                  { label: "Такие файлы не проходят автоматическую проверку безопасности официального магазина", correct: true },
+                  { label: "Программа может крутить скрытую рекламу или нагружать процессор в фоне", correct: true },
+                  { label: "После установки экран смартфона навсегда станет чёрно-белым", correct: false },
+                  { label: "Операционная система за 5 секунд сотрёт SIM-карту и все контакты", correct: false }
+                ]
+              },
+              {
+                q: "Зачем вообще устанавливать обновления системы и приложений, а не нажимать «Напомнить позже» месяцами?",
+                hint: "Обновления — это не только новый дизайн кнопок, но и защита от новых способов взлома и сбоев.",
+                options: [
+                  { label: "Разработчики закрывают найденные дыры в безопасности, через которые взламывают устройства", correct: true },
+                  { label: "Исправляются баги, вылеты и лишний расход батареи", correct: true },
+                  { label: "Сохраняется совместимость с новыми функциями и серверами приложений", correct: true },
+                  { label: "Без обновлений ёмкость аккумулятора каждую неделю уменьшается вдвое", correct: false },
+                  { label: "Обновления автоматически подключают бесплатный мобильный интернет", correct: false }
+                ]
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "multi",
+              badge: "Уровень 2 • Понимание (Блок 4)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle(v.options)
+            };
+          },
+
+          // Уровень 3 • Применение (input с тёмной карточкой аудита, только кириллица)
+          function () {
+            const cases = [
+              {
+                title: "АУДИТ ПРИЛОЖЕНИЯ • «ВЕЛОНАВИГАТОР»",
+                specs: "Источник: официальный магазин (рейтинг 4.8) • Запросы: геолокация (только при работе) и память для офлайн-карт",
+                note: "Все запрошенные права прямо нужны для построения маршрута и сохранения карт.",
+                answer: "МАГАЗИН-НОРМА-УСТАНОВИТЬ",
+                hint: "Приложение из официального МАГАЗИНА, права полностью соответствуют функциям (НОРМА) — можно смело УСТАНОВИТЬ."
+              },
+              {
+                title: "АУДИТ ПРИЛОЖЕНИЯ • «КАЛЬКУЛЯТОР PRO»",
+                specs: "Источник: официальный магазин • Запросы: доступ к списку контактов и микрофону в фоне",
+                note: "Сам калькулятор работает и без этих прав, если вручную запретить их в настройках.",
+                answer: "МАГАЗИН-ЛИШНЕЕ-ОГРАНИЧИТЬ",
+                hint: "Источник — МАГАЗИН, но контакты и микрофон калькулятору не нужны (ЛИШНЕЕ). Поскольку без них он работает, права стоит ОГРАНИЧИТЬ."
+              },
+              {
+                title: "АУДИТ ПРИЛОЖЕНИЯ • «МОД НА 99 999 ГЕМОВ (v9.apk)»",
+                specs: "Источник: файл со стороннего сайта • Запросы: чтение SMS, доступ ко всем файлам и права администратора",
+                note: "Без выдачи всех прав программа отказывается закрывать окно установки.",
+                answer: "САЙТ-ЛИШНЕЕ-УДАЛИТЬ",
+                hint: "Сторонний САЙТ плюс опасные запросы (ЛИШНЕЕ: чтение SMS и права администратора) — это почти наверняка троян, нужно немедленно УДАЛИТЬ."
+              },
+              {
+                title: "АУДИТ ПРИЛОЖЕНИЯ • «СТИЛЬНЫЙ БУДИЛЬНИК»",
+                specs: "Источник: официальный магазин • Запросы: постоянная геолокация и доступ к звонкам",
+                note: "Если отключить эти два разрешения в настройках телефона, будильник звенит исправно.",
+                answer: "МАГАЗИН-ЛИШНЕЕ-ОГРАНИЧИТЬ",
+                hint: "Будильник из МАГАЗИНА просит ЛИШНЕЕ (звонки и геолокацию), но работает и без них — правильный шаг: ОГРАНИЧИТЬ разрешения."
+              }
+            ];
+            const c = pickOne(cases);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (Блок 4)",
+              prompt:
+                "Проведи мини-аудит приложения по карточке и собери код решения (3 слова через дефис):" +
+                '<span class="block mt-3 rounded-2xl bg-slate-900 text-slate-100 p-4 text-sm font-normal border border-slate-700 shadow-sm">' +
+                  '<span class="block text-[11px] font-mono-code font-bold uppercase tracking-wider text-sky-400 mb-2">' + c.title + '</span>' +
+                  '<span class="block font-mono-code text-xs bg-slate-800 rounded-xl p-3 text-amber-300 border border-slate-700 mb-2">' + c.specs + '</span>' +
+                  '<span class="block text-xs text-slate-200 leading-relaxed">' + c.note + '</span>' +
+                '</span>',
+              helperAlphabet: "Формат (кириллица): [МАГАЗИН / САЙТ]-[НОРМА / ЛИШНЕЕ]-[УСТАНОВИТЬ / ОГРАНИЧИТЬ / УДАЛИТЬ]",
+              placeholder: "ИСТОЧНИК-ПРАВА-РЕШЕНИЕ",
+              expectedAnswer: c.answer,
+              hintRef: c.hint
+            };
+          }
+        ]
+      };
+
+      const STAGE_05 = {
+        id: 5,
+        title: "Форматы файлов и порядок: от PDF до архивов",
+        shortName: "5. Форматы",
+        ref: "Блок 5 • Файлы и расширения",
+        duration60Sec: 360,
+        duration35Sec: 240,
+        levels: [
+          // Уровень 1 • Знание (matching, пул 5 -> выбор 4)
+          function () {
+            const pool = [
+              {
+                left: "project.pdf",
+                right: "Готовый документ, который одинаково выглядит на любом экране"
+              },
+              {
+                left: "emblem.png",
+                right: "Картинка, которая поддерживает прозрачный фон"
+              },
+              {
+                left: "clip.mp4",
+                right: "Видеофайл с изображением и звуком"
+              },
+              {
+                left: "materials.zip",
+                right: "Архив, объединяющий и сжимающий сразу много файлов"
+              },
+              {
+                left: "text.docx",
+                right: "Текстовый документ, который удобно править и дополнять"
+              }
+            ];
+            return {
+              type: "matching",
+              badge: "Уровень 1 • Знание (Блок 5)",
+              prompt: "Угадай назначение файла по его расширению (буквам после точки):",
+              hintRef: "Расширение после точки подсказывает устройству, что лежит внутри файла и какой программой его открывать.",
+              pairs: pickMany(pool, 4),
+              choices: [
+                "Готовый документ, который одинаково выглядит на любом экране",
+                "Картинка, которая поддерживает прозрачный фон",
+                "Видеофайл с изображением и звуком",
+                "Архив, объединяющий и сжимающий сразу много файлов",
+                "Текстовый документ, который удобно править и дополнять"
+              ]
+            };
+          },
+
+          // Уровень 2 • Понимание (single, 3 сценария)
+          function () {
+            const variants = [
+              {
+                q: "Ты сделал аккуратную презентацию дома, открыл её на другом компьютере — а шрифты слетели и текст наехал на картинки. В какой формат стоило сохранить запасную копию для показа?",
+                ok: "В PDF — он фиксирует макет, шрифты и расположение элементов, как на «цифровом листе бумаги»",
+                w1: "В MP3 — он сохраняет презентацию в виде стабильного потока без сдвигов",
+                w2: "В TXT — обычный текст сам подбирает красивые шрифты на любом компьютере",
+                w3: "В ZIP — архиватор автоматически чинит сломанные шрифты при распаковке",
+                hint: "Для финального показа или печати используют формат, который «замораживает» внешний вид страниц."
+              },
+              {
+                q: "Нужно поставить логотип команды поверх цветной обложки видео, но вокруг него появился лишний белый квадрат. В какой формат нужно сохранить логотип, чтобы фон исчез?",
+                ok: "В PNG — этот формат умеет сохранять прозрачный фон вокруг рисунка",
+                w1: "В JPG — он автоматически делает любой белый цвет прозрачным",
+                w2: "В DOCX — текстовый формат сам вырезает фон у вставленных картинок",
+                w3: "В MP4 — видеоформат стирает рамки вокруг статичных изображений",
+                hint: "Обычный JPG всегда заполняет пустые углы сплошным цветом (чаще белым), а прозрачность поддерживает другой популярный формат."
+              },
+              {
+                q: "Нужно передать напарнику по проекту 40 отдельных фото, схем и таблиц. Зачем перед отправкой упаковать их в один ZIP-архив?",
+                ok: "Все 40 файлов соберутся в один удобный пакет с сохранёнными папками и меньшим общим размером",
+                w1: "Архив автоматически склеит все фотографии в один готовый видеоролик",
+                w2: "После упаковки в ZIP разрешение всех фотографий увеличится в два раза",
+                w3: "Без архивации мессенджеры и почта вообще не умеют передавать картинки",
+                hint: "Архив работает как чемодан: складывает десятки мелких вещей в одно место и немного ужимает объём."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "single",
+              badge: "Уровень 2 • Понимание (Блок 5)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle([
+                { label: v.ok, correct: true },
+                { label: v.w1, correct: false },
+                { label: v.w2, correct: false },
+                { label: v.w3, correct: false }
+              ])
+            };
+          },
+
+          // Уровень 3 • Применение (input с тёмной карточкой, только ЛАТИНИЦА)
+          function () {
+            const cases = [
+              {
+                title: "ЗАКАЗ №1 • КОМПЛЕКТ ДЛЯ ДИЗАЙНЕРА И ПЕЧАТИ",
+                items: "1) Готовый буклет на печать (макет не должен «поехать») • 2) Логотип команды на прозрачном фоне • 3) Папка с 25 исходниками одним пакетом",
+                answer: "PDF-PNG-ZIP",
+                hint: "Фиксированный макет для печати — PDF, прозрачный фон — PNG, сборка 25 файлов в один пакет — ZIP."
+              },
+              {
+                title: "ЗАКАЗ №2 • МАТЕРИАЛЫ ДЛЯ ПОДКАСТА И МОНТАЖА",
+                items: "1) Сценарий выпуска, который соавтор будет редактировать • 2) Отдельная звуковая дорожка с записью голоса • 3) Смонтированный видеотизер",
+                answer: "DOCX-MP3-MP4",
+                hint: "Редактируемый текст — DOCX, аудиодорожка — MP3, готовое видео — MP4."
+              },
+              {
+                title: "ЗАКАЗ №3 • СДАЧА ИТОГОВОГО ПРОЕКТА",
+                items: "1) Обычная фотография макета с телефона (прозрачность не нужна, важен малый вес) • 2) Финальный отчёт жюри без сбоя шрифтов • 3) Сборник из 30 таблиц одним сжатым файлом",
+                answer: "JPG-PDF-ZIP",
+                hint: "Обычное сжатое фото — JPG, неизменный финальный отчёт — PDF, пакет из 30 файлов — ZIP."
+              }
+            ];
+            const c = pickOne(cases);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (Блок 5)",
+              prompt:
+                "Подбери правильные форматы (без точек, строго по порядку 1-2-3 через дефис) для комплекта файлов из карточки:" +
+                '<span class="block mt-3 rounded-2xl bg-slate-900 text-slate-100 p-4 text-sm font-normal border border-slate-700 shadow-sm">' +
+                  '<span class="block text-[11px] font-mono-code font-bold uppercase tracking-wider text-sky-400 mb-2">' + c.title + '</span>' +
+                  '<span class="block font-mono-code text-xs bg-slate-800 rounded-xl p-3 text-emerald-300 border border-slate-700 leading-relaxed">' + c.items + '</span>' +
+                '</span>',
+helperAlphabet: "Формат (ТОЛЬКО ЛАТИНИЦА, без точек): выбери из PDF, DOCX, PNG, JPG, ZIP, MP3, MP4",
+              placeholder: "ФОРМАТ-ФОРМАТ-ФОРМАТ",
+              expectedAnswer: c.answer,
+              hintRef: c.hint
+            };
+          }
+        ]
+      };
+
+      const STAGE_06 = {
+        id: 6,
+        title: "Сеть, пинг и Wi-Fi: почему лагает в онлайн-игре",
+        shortName: "6. Сеть и пинг",
+        ref: "Блок 6 • Интернет и связь",
+        duration60Sec: 360,
+        duration35Sec: 240,
+        levels: [
+          // Уровень 1 • Знание (matching, пул 5 -> выбор 4)
+          function () {
+            const pool = [
+              {
+                left: "Пинг (Ping, измеряется в мс)",
+                right: "Время отклика: за сколько сигнал долетает до сервера и обратно"
+              },
+              {
+                left: "Wi-Fi роутер (маршрутизатор)",
+                right: "Устройство, раздающее домашний интернет по воздуху и кабелю"
+              },
+              {
+                left: "Bluetooth",
+                right: "Беспроводная связь на короткой дистанции (наушники, геймпад)"
+              },
+              {
+                left: "Браузер (Chrome, Safari, Edge)",
+                right: "Программа на устройстве для просмотра веб-страниц"
+              },
+              {
+                left: "Поисковая система (Google, Яндекс)",
+                right: "Сервис в сети, который находит нужные сайты по запросу"
+              }
+            ];
+            return {
+              type: "matching",
+              badge: "Уровень 1 • Знание (Блок 6)",
+              prompt: "Сопоставь привычные сетевые понятия с тем, как они реально работают:",
+              hintRef: "Не путай браузер (программа-окно в сеть) с поисковиком (сайт внутри браузера), а Wi-Fi — с Bluetooth для наушников.",
+              pairs: pickMany(pool, 4),
+              choices: [
+                "Время отклика: за сколько сигнал долетает до сервера и обратно",
+                "Устройство, раздающее домашний интернет по воздуху и кабелю",
+                "Беспроводная связь на короткой дистанции (наушники, геймпад)",
+                "Программа на устройстве для просмотра веб-страниц",
+                "Сервис в сети, который находит нужные сайты по запросу"
+              ]
+            };
+          },
+
+          // Уровень 2 • Понимание (multi, 3 сценария)
+          function () {
+            const variants = [
+              {
+                q: "В онлайн-игре персонаж «телепортируется» и команды проходят с задержкой, хотя видео на YouTube грузятся быстро. Что может вызывать высокий пинг?",
+                hint: "Для видео важна общая скорость загрузки, а для онлайн-игры — мгновенный стабильный отклик без помех и перегрузки канала.",
+                options: [
+                  { label: "Игра случайно подключилась к далёкому серверу на другом континенте", correct: true },
+                  { label: "Через этот же домашний Wi-Fi прямо сейчас качается тяжёлое обновление или идёт стрим", correct: true },
+                  { label: "Между гаджетом и роутером две толстые стены, из-за чего теряется часть пакетов сигнала", correct: true },
+                  { label: "На смартфоне включена тёмная тема оформления интерфейса", correct: false },
+                  { label: "В галерее накопилось слишком много старых скриншотов", correct: false }
+                ]
+              },
+              {
+                q: "Ты открываешь сайт, где нужно ввести логин и пароль. На какие признаки в адресной строке браузера важно смотреть?",
+                hint: "Адресная строка — главный паспорт сайта: проверяй шифрование (HTTPS) и точность каждой буквы в названии.",
+                options: [
+                  { label: "Наличие https:// и значка защищённого соединения (данные шифруются)", correct: true },
+                  { label: "Точное написание названия сайта (домена) без лишних букв, дефисов и подмен", correct: true },
+                  { label: "Отсутствие красного предупреждения браузера о небезопасном сайте", correct: true },
+                  { label: "Чем длиннее адрес из случайных цифр, тем серьёзнее защита сайта", correct: false },
+                  { label: "Если на странице много ярких баннеров и скидок, сайт точно официальный", correct: false }
+                ]
+              },
+              {
+                q: "Отметь ВСЕ верные утверждения о домашних и мобильных сетях:",
+                hint: "Подумай о зоне действия каждой технологии и о том, что меньше всего подвержено помехам.",
+                options: [
+                  { label: "Bluetooth соединяет гаджеты рядом друг с другом и сам по себе не даёт выход в интернет", correct: true },
+                  { label: "Сетевой кабель от роутера к ПК обычно даёт более стабильный пинг, чем Wi-Fi", correct: true },
+                  { label: "Мобильный интернет работает через базовые станции (вышки) сотового оператора", correct: true },
+                  { label: "Если выключить Bluetooth на телефоне, дома сразу пропадёт Wi-Fi", correct: false },
+                  { label: "Wi-Fi сигнал не ослабевает от расстояния и одинаково ловит за километр от квартиры", correct: false }
+                ]
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "multi",
+              badge: "Уровень 2 • Понимание (Блок 6)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle(v.options)
+            };
+          },
+
+          // Уровень 3 • Применение (input с тёмной карточкой, кириллица + устный расчёт пинга)
+          function () {
+            const cases = [
+              {
+                title: "ДИАГНОСТИКА МАТЧА • ВЫБОР РЕГИОНА",
+                metrics: "Сигнал Wi-Fi: 100% (роутер на столе) • Фоновые загрузки: 0 МБ/с • Выбранный сервер: Азия (пинг 190 мс)",
+                note: "Справка: если сменить сервер на ближайший регион, задержка снизится на 150 мс.",
+                answer: "СЕРВЕР-СМЕНИТЬ-40",
+                hint: "Проблема — далёкий СЕРВЕР, действие — СМЕНИТЬ регион, новый пинг: 190 - 150 = 40 мс."
+              },
+              {
+                title: "ДИАГНОСТИКА МАТЧА • ПОМЕХИ ЗА СТЕНАМИ",
+                metrics: "Регион сервера: ближайший • Фоновые загрузки: нет • Wi-Fi через две бетонные стены: 1 деление (пинг 120 мс)",
+                note: "Справка: прямое подключение через сетевой кабель уберёт помехи и снизит задержку на 90 мс.",
+                answer: "СИГНАЛ-КАБЕЛЬ-30",
+                hint: "Слабый СИГНАЛ через стены лечится подключением через КАБЕЛЬ, новый пинг: 120 - 90 = 30 мс."
+              },
+              {
+                title: "ДИАГНОСТИКА МАТЧА • ЗАБИТЫЙ КАНАЛ",
+                metrics: "Регион сервера: ближайший • Роутер рядом (сигнал 100%) • На соседнем ПК качается игра на 40 ГБ (пинг 150 мс)",
+                note: "Справка: если поставить фоновую загрузку на паузу, пинг сразу упадёт на 100 мс.",
+                answer: "ЗАГРУЗКА-ПАУЗА-50",
+                hint: "Канал забила фоновая ЗАГРУЗКА, её нужно поставить на ПАУЗУ, новый пинг: 150 - 100 = 50 мс."
+              }
+            ];
+            const c = pickOne(cases);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (Блок 6)",
+              prompt:
+                "Разбери карточку сетевых лагов и собери код исправления: (1) главная причина, (2) нужное действие, (3) итоговый пинг в мс (посчитай в уме):" +
+                '<span class="block mt-3 rounded-2xl bg-slate-900 text-slate-100 p-4 text-sm font-normal border border-slate-700 shadow-sm">' +
+                  '<span class="block text-[11px] font-mono-code font-bold uppercase tracking-wider text-sky-400 mb-2">' + c.title + '</span>' +
+                  '<span class="block font-mono-code text-xs bg-slate-800 rounded-xl p-3 text-amber-300 border border-slate-700 mb-2">' + c.metrics + '</span>' +
+                  '<span class="block text-xs text-slate-200 leading-relaxed">' + c.note + '</span>' +
+                '</span>',
+              helperAlphabet: "Формат (кириллица и цифры): [СЕРВЕР / СИГНАЛ / ЗАГРУЗКА]-[СМЕНИТЬ / КАБЕЛЬ / ПАУЗА]-ЧИСЛО",
+              placeholder: "ПРИЧИНА-ДЕЙСТВИЕ-33",
+              expectedAnswer: c.answer,
+              hintRef: c.hint
+            };
+          }
+        ]
+      };
+
+const STAGE_07 = {
+        id: 7,
+        title: "Облако и умный поиск: находим нужное и не теряем файлы",
+        shortName: "7. Поиск и облако",
+        ref: "Блок 7 • Сервисы и проверка фактов",
+        duration60Sec: 360,
+        duration35Sec: 180,
+        levels: [
+          // Уровень 1 • Знание (matching, пул 5 -> выбор 4)
+          function () {
+            const pool = [
+              {
+                left: "Облачное хранилище (Яндекс Диск, Google Диск, Облако Mail)",
+                right: "Хранение файлов на удалённых серверах с доступом с любого устройства"
+              },
+              {
+                left: "Локальное хранение (память смартфона или диск ПК)",
+                right: "Файлы лежат только на этом устройстве и доступны без интернета"
+              },
+              {
+                left: "Синхронизация фото и заметок",
+                right: "Автоматическое обновление изменений сразу на всех твоих гаджетах"
+              },
+              {
+                left: "Право доступа «Только просмотр»",
+                right: "Собеседник может открыть и прочитать файл, но не может его изменить"
+              },
+              {
+                left: "Право доступа «Редактор»",
+                right: "Позволяет вместе править текст, таблицы или слайды в реальном времени"
+              }
+            ];
+            return {
+              type: "matching",
+              badge: "Уровень 1 • Знание (Блок 7)",
+              prompt: "Сопоставь понятия из мира облачных сервисов с тем, как они работают на практике:",
+              hintRef: "Подумай, где физически лежит файл (в твоём гаджете или на сервере в сети) и какие действия разрешены по ссылке.",
+              pairs: pickMany(pool, 4),
+              choices: [
+                "Хранение файлов на удалённых серверах с доступом с любого устройства",
+                "Файлы лежат только на этом устройстве и доступны без интернета",
+                "Автоматическое обновление изменений сразу на всех твоих гаджетах",
+                "Собеседник может открыть и прочитать файл, но не может его изменить",
+                "Позволяет вместе править текст, таблицы или слайды в реальном времени"
+              ]
+            };
+          },
+
+          // Уровень 2 • Понимание (single, 3 сценария)
+          function () {
+            const variants = [
+              {
+                q: "Тебе нужно быстро найти точную инструкцию, как настроить звук в программе монтажа. Какой поисковый запрос сработает точнее всего?",
+                ok: "Назвать программу и суть проблемы ключевыми словами, например: «CapCut нет звука на видео настройка»",
+                w1: "Написать длинную историю: «Привет, я вчера скачал программу и почему-то ничего не слышно, помогите срочно»",
+                w2: "Ввести одно общее слово «видео» и листать все сайты подряд с первой страницы",
+                w3: "Написать весь запрос ЗАГЛАВНЫМИ БУКВАМИ с десятью восклицательными знаками",
+                hint: "Поисковик не понимает эмоций — лучше всего работают 3–5 точных ключевых слов: название программы + сама проблема."
+              },
+              {
+                q: "В ленте попался громкий заголовок: «ШОК! С понедельника всем отключат Wi-Fi — успей нажать сюда!». Как грамотно проверить такую новость?",
+                ok: "Проверить, пишут ли об этом крупные проверенные СМИ или официальные сайты, и не переходить по сомнительным ссылкам",
+                w1: "Сразу переслать пост во все чаты друзей, чтобы они тоже успели прочитать",
+                w2: "Поверить новости, если под ней много лайков и яркая красная картинка",
+                w3: "Открыть ссылку и ввести свой номер телефона для «проверки подключения»",
+                hint: "Кричащие заголовки с требованием «срочно нажать» — классический кликбейт. Всегда сверяй громкие факты по 2–3 надёжным источникам."
+              },
+              {
+                q: "Вы с командой делаете общую презентацию к завтрашнему дню. Почему работать в одном облачном файле намного удобнее, чем пересылать файл туда-сюда в чате?",
+                ok: "Все правки сохраняются автоматически в одной актуальной версии, и участники не путаются в файлах вроде «финал_2_точно_финал»",
+                w1: "Облачный документ сам придумывает тему доклада и сдаёт его за команду",
+                w2: "Файлы в облаке работают вообще без интернета и не требуют электричества",
+                w3: "После загрузки в облако презентацию больше никогда нельзя редактировать",
+                hint: "Главная боль пересылки файлов в чате — десятки разных версий, где легко потерять чужую работу."
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "single",
+              badge: "Уровень 2 • Понимание (Блок 7)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle([
+                { label: v.ok, correct: true },
+                { label: v.w1, correct: false },
+                { label: v.w2, correct: false },
+                { label: v.w3, correct: false }
+              ])
+            };
+          },
+
+          // Уровень 3 • Применение (input с тёмной карточкой, только кириллица)
+          function () {
+            const cases = [
+              {
+                title: "ОБЛАЧНЫЙ ПРОЕКТ • ОТКРЫТАЯ ПРЕЗЕНТАЦИЯ",
+                access: "Задача доступа: показать готовую презентацию всем зрителям по ссылке, но запретить любые правки.",
+                fact: "Проверка слайда №4: напарник вставил новость «Учёные запретили домашние задания» из анонимного канала без единой ссылки на источник.",
+                answer: "ПРОСМОТР-ВСЕ-УДАЛИТЬ",
+                hint: "Зрителям нужен только ПРОСМОТР, открыть можно на ВСЕ (всем по ссылке), а фейк без источника нужно УДАЛИТЬ."
+              },
+              {
+                title: "ОБЛАЧНЫЙ ПРОЕКТ • СОВМЕСТНЫЙ ДОКЛАД",
+                access: "Задача доступа: дописать общий текст втроём с друзьями — править должны только вы трое по адресам почты, чужим вход закрыт.",
+                fact: "Проверка раздела №2: добавлена статистика со ссылкой на официальный отчёт заповедника и свежей датой публикации.",
+                answer: "РЕДАКТОР-СПИСОК-ОСТАВИТЬ",
+                hint: "Для совместной работы нужны права РЕДАКТОР, доступ только через СПИСОК (по почте), а подтверждённый факт стоит ОСТАВИТЬ."
+              },
+              {
+                title: "ОБЛАЧНЫЙ ПРОЕКТ • ПРОВЕРКА ЧЕРНОВИКА",
+                access: "Задача доступа: отправить статью руководителю, чтобы он мог оставлять заметки на полях, но не переписывал сам текст. Доступ — только по его почте.",
+                fact: "Проверка цитаты: в тексте стоит громкая цитата со скриншота случайного форума, которой нет больше ни в одном источнике.",
+                answer: "КОММЕНТ-СПИСОК-УДАЛИТЬ",
+                hint: "Для заметок на полях подходят права КОММЕНТ, доступ только через СПИСОК, а неподтверждённую цитату лучше УДАЛИТЬ."
+              },
+              {
+                title: "ОБЛАЧНЫЙ ПРОЕКТ • ПРАВИЛА ТУРНИРА",
+                access: "Задача доступа: опубликовать таблицу с правилами турнира, чтобы любой желающий мог её открыть и прочитать, но ничего не менял.",
+                fact: "Проверка данных: расписание матчей сверено с официальным объявлением организаторов, все даты совпадают.",
+                answer: "ПРОСМОТР-ВСЕ-ОСТАВИТЬ",
+                hint: "Для открытого чтения ставим ПРОСМОТР и ВСЕ, а проверенное расписание нужно ОСТАВИТЬ."
+              }
+            ];
+            const c = pickOne(cases);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (Блок 7)",
+              prompt:
+                "Настрой доступ к облачному документу и проверь спорный факт — собери код решения (3 слова через дефис):" +
+                '<span class="block mt-3 rounded-2xl bg-slate-900 text-slate-100 p-4 text-sm font-normal border border-slate-700 shadow-sm">' +
+                  '<span class="block text-[11px] font-mono-code font-bold uppercase tracking-wider text-sky-400 mb-2">' + c.title + '</span>' +
+                  '<span class="block font-mono-code text-xs bg-slate-800 rounded-xl p-3 text-amber-300 border border-slate-700 mb-2">' + c.access + '</span>' +
+                  '<span class="block font-mono-code text-xs bg-slate-800 rounded-xl p-3 text-emerald-300 border border-slate-700">' + c.fact + '</span>' +
+                '</span>',
+              helperAlphabet: "Формат (кириллица): [ПРОСМОТР / КОММЕНТ / РЕДАКТОР]-[ВСЕ / СПИСОК]-[ОСТАВИТЬ / УДАЛИТЬ]",
+              placeholder: "ПРАВА-ДОСТУП-ФАКТ",
+              expectedAnswer: c.answer,
+              hintRef: c.hint
+            };
+          }
+        ]
+      };
+
+      const STAGE_08 = {
+        id: 8,
+        title: "Цифровая броня: взлом аккаунтов, скам и пароли",
+        shortName: "8. Киберзащита",
+        ref: "Блок 8 • Безопасность в сети",
+        duration60Sec: 360,
+        duration35Sec: 240,
+        levels: [
+          // Уровень 1 • Знание (matching, пул 5 -> выбор 4)
+          function () {
+            const pool = [
+              {
+                left: "Фишинг",
+                right: "Обман с поддельной ссылкой или сайтом ради кражи логина и пароля"
+              },
+              {
+                left: "Двухфакторная аутентификация (2FA)",
+                right: "Второй барьер входа: кроме пароля нужен одноразовый код"
+              },
+              {
+                left: "Надёжный пароль",
+                right: "Длинная уникальная комбинация из разных символов, не связанная с твоим именем"
+              },
+              {
+                left: "Резервная копия (бэкап)",
+                right: "Запасная копия важных файлов на случай поломки или вируса"
+              },
+              {
+                left: "Социальная инженерия",
+                right: "Попытка выманить код или деньги через спешку, страх или обещание приза"
+              }
+            ];
+            return {
+              type: "matching",
+              badge: "Уровень 1 • Знание (Блок 8)",
+              prompt: "Сопоставь главные термины кибербезопасности с их смыслом:",
+              hintRef: "Фишинг — это «рыбалка» на доверчивых пользователей через фейковые страницы, а 2FA — второй замок на двери аккаунта.",
+              pairs: pickMany(pool, 4),
+              choices: [
+                "Обман с поддельной ссылкой или сайтом ради кражи логина и пароля",
+                "Второй барьер входа: кроме пароля нужен одноразовый код",
+                "Длинная уникальная комбинация из разных символов, не связанная с твоим именем",
+                "Запасная копия важных файлов на случай поломки или вируса",
+                "Попытка выманить код или деньги через спешку, страх или обещание приза"
+              ]
+            };
+          },
+
+          // Уровень 2 • Понимание (multi, 3 сценария)
+          function () {
+            const variants = [
+              {
+                q: "Отметь ВСЕ ситуации, в которых ты почти наверняка столкнулся с мошенниками (скамом):",
+                hint: "Мошенники давят на жадность («бесплатный донат»), на спешку («срочно за 5 минут») и всегда выманивают коды или вход на левый сайт.",
+                options: [
+                  { label: "Незнакомец обещает бесплатную игровую валюту, если войти в аккаунт на сайте «bonus-free-gems.xyz»", correct: true },
+                  { label: "«Техподдержка» в личке просит продиктовать 6-значный код из SMS, иначе аккаунт якобы удалят", correct: true },
+                  { label: "Аккаунт друга внезапно просит срочно перевести деньги на чужую карту и не отвечает на голосовой звонок", correct: true },
+                  { label: "Официальное приложение игры прислало уведомление о выходе сезонного обновления в магазине", correct: false },
+                  { label: "Друг вживую рядом с тобой просит поделиться ссылкой на сайт школьного расписания", correct: false }
+                ]
+              },
+              {
+                q: "Почему опасно ставить один и тот же простой пароль (например, имя и год рождения) сразу на почту, мессенджер и игровые аккаунты?",
+                hint: "Представь, что у тебя один ключ от квартиры, велосипеда и шкафчика — потеряв его в одном месте, ты теряешь всё.",
+                options: [
+		{ label: "Если утечёт база одного мелкого сайта, злоумышленники смогут войти с этим паролем в почту и игры", correct: true },
+                  { label: "Имя и дату рождения легко узнать из профиля в соцсетях и подобрать за пару секунд", correct: true },
+                  { label: "Получив доступ к почте, взломщик сможет сбросить пароли от остальных привязанных сервисов", correct: true },
+                  { label: "От одинаковых паролей смартфон начинает разряжаться в два раза быстрее", correct: false },
+                  { label: "Интернет-провайдер штрафует пользователей за короткие пароли", correct: false }
+                ]
+              },
+              {
+                q: "Какие привычки РЕАЛЬНО защищают твои аккаунты и файлы?",
+                hint: "Лучшая защита — это разные длинные пароли, второй фактор входа (2FA) и трезвая проверка любых ссылок.",
+                options: [
+                  { label: "Включить двухфакторную защиту (2FA) на почте, в мессенджерах и важных играх", correct: true },
+                  { label: "Использовать разные пароли для важных аккаунтов (или удобный менеджер паролей)", correct: true },
+                  { label: "Внимательно проверять каждую букву в адресе сайта перед вводом логина", correct: true },
+                  { label: "Отправлять себе все пароли в открытые комментарии под своим видео, чтобы не забыть", correct: false },
+                  { label: "Всегда переходить по ссылкам с текстом «Посмотри, это ты на фото?» ради интереса", correct: false }
+                ]
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "multi",
+              badge: "Уровень 2 • Понимание (Блок 8)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle(v.options)
+            };
+          },
+
+          // Уровень 3 • Применение (input с тёмной карточкой инцидента, только кириллица)
+          function () {
+            const cases = [
+              {
+                title: "ИНЦИДЕНТ №1 • «БЕСПЛАТНЫЙ СКИН»",
+                desc: "В личку пришла ссылка на «розыгрыш редкого ножа». Страница выглядит точь-в-точь как вход в игровой магазин, но в адресной строке написано: stearn-drop-free.ru.",
+                detail: "Ловушка: подмена букв m → rn в адресе сайта. Ты ещё не вводил логин и пароль.",
+                answer: "ФИШИНГ-АДРЕС-ЗАКРЫТЬ",
+                hint: "Поддельный сайт для кражи входа — это ФИШИНГ, его выдаёт фейковый АДРЕС, и правильный шаг — просто ЗАКРЫТЬ страницу."
+              },
+              {
+                title: "ИНЦИДЕНТ №2 • ЧУЖОЙ ВХОД В АККАУНТ",
+                desc: "На почту пришло официальное письмо: «Выполнен вход в ваш аккаунт с нового устройства в другом городе». В этом аккаунте стоит старый пароль qwerty2012 без 2FA.",
+                detail: "Ловушка: этот же слабый пароль стоял на старом форуме, откуда недавно утекли данные.",
+                answer: "ВЗЛОМ-ПАРОЛЬ-СМЕНИТЬ",
+                hint: "В аккаунт уже вошли чужие — это ВЗЛОМ, причина — слабый/повторный ПАРОЛЬ, нужно срочно СМЕНИТЬ пароль (и завершить чужие сеансы)."
+              },
+              {
+                title: "ИНЦИДЕНТ №3 • СТРАННОЕ «ФОТО» ОТ ЗНАКОМОГО",
+                desc: "В чате пришло сообщение «Хаха, глянь на себя!» и прикреплён файл photo_school.exe. Браузер при скачивании выдал предупреждение.",
+                detail: "Ловушка: настоящие фотографии имеют формат .jpg или .png, а .exe — это запускаемая программа.",
+                answer: "ВИРУС-ФАЙЛ-УДАЛИТЬ",
+                hint: "Под видом картинки спрятана опасная программа (ВИРУС), это выдаёт сам ФАЙЛ (.exe), и его нужно сразу УДАЛИТЬ без запуска."
+              },
+              {
+                title: "ИНЦИДЕНТ №4 • ГОЛОСОВАНИЕ В КОНКУРСЕ",
+                desc: "Пришло сообщение «Проголосуй за мою сестру, не хватает 2 голосов!». Сайт vk-golos-24.top просит ввести номер телефона и код входа из мессенджера.",
+                detail: "Ловушка: официальный мессенджер не использует домен vk-golos-24.top. Данные ты ещё не отправлял.",
+                answer: "ФИШИНГ-АДРЕС-ЗАКРЫТЬ",
+                hint: "Попытка выманить вход на фейковой странице — это ФИШИНГ, признак — поддельный АДРЕС, действие — ЗАКРЫТЬ."
+              }
+            ];
+            const c = pickOne(cases);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (Блок 8)",
+              prompt:
+                "Разбери карточку инцидента и собери код реагирования (3 слова через дефис): (1) что это за угроза, (2) главный тревожный признак, (3) первое верное действие:" +
+                '<span class="block mt-3 rounded-2xl bg-slate-900 text-slate-100 p-4 text-sm font-normal border border-slate-700 shadow-sm">' +
+                  '<span class="block text-[11px] font-mono-code font-bold uppercase tracking-wider text-rose-400 mb-2">' + c.title + '</span>' +
+                  '<span class="block leading-relaxed mb-2.5">' + c.desc + '</span>' +
+                  '<span class="block font-mono-code text-xs bg-slate-800 rounded-xl p-3 text-amber-300 border border-slate-700">' + c.detail + '</span>' +
+                '</span>',
+              helperAlphabet: "Формат (кириллица): [ФИШИНГ / ВЗЛОМ / ВИРУС]-[АДРЕС / ПАРОЛЬ / ФАЙЛ]-[ЗАКРЫТЬ / СМЕНИТЬ / УДАЛИТЬ]",
+              placeholder: "УГРОЗА-ПРИЗНАК-ДЕЙСТВИЕ",
+              expectedAnswer: c.answer,
+              hintRef: c.hint
+            };
+          }
+        ]
+      };
+
+      const STAGE_09 = {
+        id: 9,
+        title: "Как думают программы: шаги, условия и повторы в играх",
+        shortName: "9. Алгоритмы",
+        ref: "Блок 9 • Логика и алгоритмы",
+        duration60Sec: 360,
+        duration35Sec: 180,
+        levels: [
+          // Уровень 1 • Знание (matching, пул 5 -> выбор 4)
+          function () {
+            const pool = [
+              {
+                left: "Последовательность (линейный шаг)",
+                right: "Команды выполняются строго одна за другой по очереди"
+              },
+              {
+                left: "Ветвление (условие «ЕСЛИ — ТО — ИНАЧЕ»)",
+                right: "Программа выбирает один из двух путей в зависимости от проверки"
+              },
+              {
+                left: "Цикл («ПОВТОРЯТЬ ПОКА» или «ПОВТОРИТЬ 5 РАЗ»)",
+                right: "Многократное повторение одного и того же набора действий"
+              },
+              {
+                left: "Переменная (например, HP = 100 или Монеты = 25)",
+                right: "Именованная «ячейка», в которой хранится и меняется значение"
+              },
+              {
+                left: "Событие (нажатие кнопки, столкновение с врагом)",
+                right: "Сигнал, который запускает нужную реакцию программы"
+              }
+            ];
+            return {
+              type: "matching",
+              badge: "Уровень 1 • Знание (Блок 9)",
+              prompt: "Любая игра и приложение строятся из пяти простых кирпичиков. Сопоставь каждый кирпичик с его ролью:",
+              hintRef: "Условие отвечает за выбор («если есть ключ — открыть дверь»), цикл — за повтор, а переменная хранит очки и здоровье.",
+              pairs: pickMany(pool, 4),
+              choices: [
+                "Команды выполняются строго одна за другой по очереди",
+                "Программа выбирает один из двух путей в зависимости от проверки",
+                "Многократное повторение одного и того же набора действий",
+                "Именованная «ячейка», в которой хранится и меняется значение",
+                "Сигнал, который запускает нужную реакцию программы"
+              ]
+            };
+          },
+
+          // Уровень 2 • Понимание (single, 3 сценария)
+          function () {
+            const variants = [
+              {
+                q: "В игре действует правило награды: «ЕСЛИ игрок заходил 5 дней подряд ИЛИ имеет VIP-статус → выдать Золотой сундук. ИНАЧЕ → Обычный сундук». У Макса серия всего 2 дня, но есть VIP-статус. Что он получит?",
+                ok: "Золотой сундук — при условии «ИЛИ» достаточно, чтобы выполнилось хотя бы одно из двух требований",
+                w1: "Обычный сундук — нужно, чтобы обязательно совпали оба требования сразу",
+                w2: "Ничего — программа зависнет из-за того, что условия противоречат друг другу",
+                w3: "Сразу оба сундука одновременно, потому что проверка идёт по двум пунктам",
+                hint: "Вспомни разницу между «И» и «ИЛИ»: для «ИЛИ» хватает одного правдивого условия из двух."
+              },
+              {
+                q: "В умном доме настроено правило: «ЕСЛИ на улице темно И дома есть люди → включить свет в коридоре. ИНАЧЕ → свет выключен». Сейчас полночь (темно), но вся семья уехала на дачу. Что сделает система?",
+                ok: "Свет останется выключенным — при связке «И» должны выполняться оба условия одновременно",
+                w1: "Свет включится, потому что первое условие («темно») уже выполнилось",
+                w2: "Свет будет мигать, пока кто-нибудь не вернётся домой",
+                w3: "Система удалит правило, так как дома никого нет",
+                hint: "Логическое «И» строгое: если хотя бы одна часть ложна (людей дома нет), всё условие не выполняется."
+              },
+              {
+                q: "Робот-доставщик в игре работает по циклу: «ПОКА заряд батареи БОЛЬШЕ 20%, сделать рейс (-15% заряда)». Сейчас заряд ровно 50%. Сколько рейсов сделает робот до остановки?",
+                ok: "2 рейса — после первого останется 35%, после второго 20%, и условие «больше 20%» перестанет выполняться",
+                w1: "1 рейс — после первого рейса робот сразу выключится для экономии энергии",
+                w2: "3 рейса — заряд упадёт с 50% до 5%, и только тогда робот остановится",
+                w3: "Бесконечно много, потому что в цикле нет числа повторений",
+                hint: "Пройди шаги по очереди: 50 > 20 (рейс 1 → 35%), 35 > 20 (рейс 2 → 20%), а 20 НЕ больше 20 — стоп!"
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "single",
+              badge: "Уровень 2 • Понимание (Блок 9)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle([
+                { label: v.ok, correct: true },
+                { label: v.w1, correct: false },
+                { label: v.w2, correct: false },
+                { label: v.w3, correct: false }
+              ])
+            };
+          },
+
+          // Уровень 3 • Применение (input с тёмной карточкой трассировки бота, цифры + кириллица)
+          function () {
+            const cases = [
+              {
+                title: "СИМУЛЯТОР БОТА • СЦЕНАРИЙ «ПОДЗЕМЕЛЬЕ»",
+                start: "Старт: Здоровье (HP) = 50 • Монеты = 10",
+                steps: "Шаг 1 (ЦИКЛ 3 раза): открыть сундук (+10 монет), получить урон ловушки (-5 HP).<br/>Шаг 2 (УСЛОВИЕ): ЕСЛИ Монеты >= 40 → купить аптечку (-30 монет, +25 HP) и Статус = БОЙ. ИНАЧЕ → Статус = ПОБЕГ (ресурсы не меняются).",
+                answer: "60-10-БОЙ",
+                hint: "После 3 повторов: Монеты = 10 + 30 = 40, HP = 50 - 15 = 35. Условие 40 >= 40 верно: покупаем аптечку (Монеты = 40 - 30 = 10, HP = 35 + 25 = 60), статус — БОЙ."
+              },
+              {
+                title: "СИМУЛЯТОР БОТА • СЦЕНАРИЙ «КРЕПОСТЬ»",
+                start: "Старт: Здоровье (HP) = 40 • Монеты = 15",
+                steps: "Шаг 1 (ЦИКЛ 2 раза): победить стража (+10 монет, -10 HP).<br/>Шаг 2 (УСЛОВИЕ): ЕСЛИ Монеты >= 40 → купить броню (-40 монет, +30 HP) и Статус = БОЙ. ИНАЧЕ → Статус = ПОБЕГ (ресурсы не меняются).",
+                answer: "20-35-ПОБЕГ",
+                hint: "После 2 повторов: Монеты = 15 + 20 = 35, HP = 40 - 20 = 20. Условие 35 >= 40 НЕ выполняется, поэтому ресурсы не меняются (20 и 35), а статус — ПОБЕГ."
+              },
+              {
+                title: "СИМУЛЯТОР БОТА • СЦЕНАРИЙ «ШИПЫ»",
+                start: "Старт: Здоровье (HP) = 70 • Монеты = 5",
+                steps: "Шаг 1 (ЦИКЛ 4 раза): собрать кристалл (+5 монет) и пройти по шипам (-10 HP).<br/>Шаг 2 (УСЛОВИЕ): ЕСЛИ HP <= 30 И Монеты >= 20 → выпить зелье (-20 монет, +20 HP) и Статус = ЗАЩИТА. ИНАЧЕ → Статус = БОЙ.",
+                answer: "50-5-ЗАЩИТА",
+                hint: "После 4 повторов: Монеты = 5 + 20 = 25, HP = 70 - 40 = 30. Оба условия (30 <= 30 И 25 >= 20) верны: зелье даёт HP = 50, Монеты = 5, статус — ЗАЩИТА."
+              }
+            ];
+            const c = pickOne(cases);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (Блок 9)",
+              prompt:
+                "Прогони алгоритм игрового бота в уме шаг за шагом и введи итоговое состояние: (1) итоговое HP, (2) итоговые Монеты, (3) итоговый Статус:" +
+                '<span class="block mt-3 rounded-2xl bg-slate-900 text-slate-100 p-4 text-sm font-normal border border-slate-700 shadow-sm">' +
+                  '<span class="block text-[11px] font-mono-code font-bold uppercase tracking-wider text-sky-400 mb-2">' + c.title + '</span>' +
+                  '<span class="block font-mono-code text-xs bg-slate-800 rounded-xl p-3 text-amber-300 border border-slate-700 mb-2">' + c.start + '</span>' +
+                  '<span class="block font-mono-code text-xs bg-slate-800 rounded-xl p-3 text-emerald-300 border border-slate-700 leading-relaxed">' + c.steps + '</span>' +
+                '</span>',
+              helperAlphabet: "Формат (цифры и кириллица): HP-МОНЕТЫ-[БОЙ / ПОБЕГ / ЗАЩИТА]",
+              placeholder: "55-44-СТАТУС",
+              expectedAnswer: c.answer,
+              hintRef: c.hint
+            };
+          }
+        ]
+      };
+
+const STAGE_10 = {
+        id: 10,
+        title: "Нейросети, авторские права и цифровой след",
+        shortName: "10. ИИ и след",
+        ref: "Блок 10 • ИИ и цифровая культура",
+        duration60Sec: 360,
+        duration35Sec: 180,
+        levels: [
+          // Уровень 1 • Знание (matching, пул 5 -> выбор 4)
+          function () {
+            const pool = [
+              {
+                left: "Цифровой след",
+                right: "Все посты, лайки, комментарии и фото, которые остаются в сети после твоих действий"
+              },
+              {
+                left: "Промпт (запрос к нейросети)",
+                right: "Чёткая текстовая инструкция, объясняющая ИИ, какой результат тебе нужен"
+              },
+              {
+                left: "Галлюцинация нейросети",
+                right: "Ситуация, когда ИИ уверенно выдумывает несуществующий факт или дату"
+              },
+              {
+                left: "Авторское право",
+                right: "Защита чужой музыки, видео, текстов и рисунков от использования без разрешения"
+              },
+              {
+                left: "Дипфейк (Deepfake)",
+                right: "Реалистичная подделка лица или голоса человека с помощью нейросетей"
+              }
+            ];
+            return {
+              type: "matching",
+              badge: "Уровень 1 • Знание (Блок 10)",
+              prompt: "Сопоставь понятия из мира нейросетей и цифровой культуры с их точным смыслом:",
+              hintRef: "Промпт — это задание для ИИ, галлюцинация — его выдумка, а цифровой след — всё, что остаётся в сети после твоих публикаций.",
+              pairs: pickMany(pool, 4),
+              choices: [
+                "Все посты, лайки, комментарии и фото, которые остаются в сети после твоих действий",
+                "Чёткая текстовая инструкция, объясняющая ИИ, какой результат тебе нужен",
+                "Ситуация, когда ИИ уверенно выдумывает несуществующий факт или дату",
+                "Защита чужой музыки, видео, текстов и рисунков от использования без разрешения",
+                "Реалистичная подделка лица или голоса человека с помощью нейросетей"
+              ]
+            };
+          },
+
+          // Уровень 2 • Понимание (multi, 3 сценария)
+          function () {
+            const variants = [
+              {
+                q: "Ты используешь нейросеть, чтобы разобраться в новой теме или набросать план проекта. Какие правила сделают работу с ИИ полезной и безопасной?",
+                hint: "Хороший запрос содержит контекст и формат ответа, личные секреты в чат не отправляют, а факты от ИИ всегда перепроверяют.",
+                options: [
+                  { label: "Указать конкретную задачу, формат и стиль ответа (например, «объясни в 5 коротких пунктах с примерами»)", correct: true },
+                  { label: "Перепроверять даты, цитаты и точные цифры из ответа ИИ по надёжному источнику", correct: true },
+                  { label: "Никогда не отправлять в чат с нейросетью пароли, домашний адрес, фото документов и номера карт", correct: true },
+                  { label: "Написать одно слово «проект» — нейросеть сама угадает тему, объём и нужную подачу", correct: false },
+                  { label: "Копировать любой ответ без чтения, потому что современные нейросети не умеют ошибаться", correct: false }
+                ]
+              },
+              {
+                q: "Ты монтируешь ролик для открытого канала или конкурса. Какие ситуации могут привести к блокировке видео или проблемам с приватностью?",
+                hint: "Площадки автоматически отслеживают чужую музыку без лицензии, а случайные детали на заднем плане могут раскрыть личные данные.",
+                options: [
+                  { label: "Поставить на фон популярную песню известного артиста без разрешения — площадка может заглушить звук или заблокировать ролик", correct: true },
+                  { label: "Оставить в кадре на столе посылку с читаемым домашним адресом или экран с открытой личной перепиской", correct: true },
+                  { label: "Выложить смешное, но неловкое фото одноклассника без его согласия", correct: true },
+                  { label: "Использовать бесплатную музыку из официальной фонотеки видеоредактора", correct: false },
+                  { label: "Нарисовать обложку самостоятельно и записать собственный голос на микрофон", correct: false }
+                ]
+              },
+              {
+                q: "Почему говорят, что «интернет помнит всё», даже если ты удалил пост или фотографию через пару минут после публикации?",
+                hint: "Как только файл попал в сеть, ты перестаёшь контролировать его копии у других людей и на серверах.",
+                options: [
+                  { label: "Кто-то мог успеть сделать скриншот, скачать файл или переслать его в другой чат", correct: true },
+                  { label: "Пересланное сообщение может остаться в переписках других людей, даже если ты очистил чат у себя", correct: true },
+                  { label: "Поисковики и веб-архивы иногда сохраняют копии открытых страниц до их удаления", correct: true },
+                  { label: "Смартфон технически запрещает удалять любые фотографии, выложенные в соцсети", correct: false },
+                  { label: "После удаления поста его текст автоматически пересылается всем контактам в телефонной книге", correct: false }
+                ]
+              }
+            ];
+            const v = pickOne(variants);
+            return {
+              type: "multi",
+              badge: "Уровень 2 • Понимание (Блок 10)",
+              prompt: v.q,
+              hintRef: v.hint,
+              options: shuffle(v.options)
+            };
+          },
+
+          // Уровень 3 • Применение (input с тёмной карточкой, только кириллица)
+          function () {
+            const cases = [
+              {
+                title: "ПРОВЕРКА ПЕРЕД ПУБЛИКАЦИЕЙ • ВЛОГ ИЗ ПОЕЗДКИ",
+                desc: "На фоне видео играет свежий хит из мирового чарта без лицензии. В кадре только горы и дорога, личных данных и посторонних людей нет.",
+                rule: "Площадки автоматически распознают защищённые треки по аудиоотпечатку и отключают звук или блокируют ролик.",
+                answer: "ПРАВА-БЛОК-ЗАМЕНИТЬ",
+                hint: "Нарушены авторские ПРАВА, угроза — БЛОК видео или звука, решение — ЗАМЕНИТЬ трек на бесплатную фонотеку."
+              },
+              {
+                title: "ПРОВЕРКА ПЕРЕД ПУБЛИКАЦИЕЙ • РАСПАКОВКА ПОСЫЛКИ",
+                desc: "Музыка взята из бесплатной библиотеки, но на коробке крупным планом видна наклейка с твоей фамилией, номером телефона и домашним адресом.",
+                rule: "Любой зритель сможет поставить видео на паузу и переписать твои личные данные.",
+                answer: "СЛЕД-УТЕЧКА-СКРЫТЬ",
+                hint: "Опасный цифровой СЛЕД грозит УТЕЧКОЙ личных данных — эти кадры нужно размыть или вырезать (СКРЫТЬ)."
+              },
+              {
+                title: "ПРОВЕРКА ПЕРЕД ПУБЛИКАЦИЕЙ • СЛАЙД ОТ НЕЙРОСЕТИ",
+                desc: "Нейросеть написала текст для выступления и вставила громкую цитату изобретателя с точной датой. Ты её не сверял, а картинки на слайде сделал сам.",
+                rule: "ИИ часто генерирует правдоподобные цитаты и даты, которых никогда не было в реальности.",
+                answer: "ФАКТЫ-ОШИБКА-ПРОВЕРИТЬ",
+                hint: "Проблемная зона — ФАКТЫ от нейросети, риск — грубая ОШИБКА в выступлении, действие — ПРОВЕРИТЬ по надёжному источнику."
+              },
+              {
+                title: "ПРОВЕРКА ПЕРЕД ПУБЛИКАЦИЕЙ • МЕМ ИЗ ЧАТА",
+                desc: "Ты хочешь выложить скриншот смешной переписки в открытый канал, но сверху видны реальные номера телефонов и фамилии друзей, которых ты не спрашивал.",
+                rule: "Публикация чужих контактов без разрешения нарушает приватность и остаётся в сети надолго.",
+                answer: "СЛЕД-УТЕЧКА-СКРЫТЬ",
+                hint: "Лишний цифровой СЛЕД с чужими контактами — это УТЕЧКА приватных данных; имена и номера нужно замазать (СКРЫТЬ)."
+              }
+            ];
+            const c = pickOne(cases);
+            return {
+              type: "input",
+              badge: "Уровень 3 • Применение (Блок 10)",
+              prompt:
+                "Проверь материал перед публикацией и собери код редактора (3 слова через дефис): (1) зона проблемы, (2) главный риск, (3) как исправить:" +
+                '<span class="block mt-3 rounded-2xl bg-slate-900 text-slate-100 p-4 text-sm font-normal border border-slate-700 shadow-sm">' +
+                  '<span class="block text-[11px] font-mono-code font-bold uppercase tracking-wider text-sky-400 mb-2">' + c.title + '</span>' +
+                  '<span class="block leading-relaxed mb-2.5">' + c.desc + '</span>' +
+                  '<span class="block font-mono-code text-xs bg-slate-800 rounded-xl p-3 text-emerald-300 border border-slate-700">' + c.rule + '</span>' +
+                '</span>',
+              helperAlphabet: "Формат (кириллица): [ПРАВА / СЛЕД / ФАКТЫ]-[БЛОК / УТЕЧКА / ОШИБКА]-[ЗАМЕНИТЬ / СКРЫТЬ / ПРОВЕРИТЬ]",
+              placeholder: "ЗОНА-РИСК-ДЕЙСТВИЕ",
+              expectedAnswer: c.answer,
+              hintRef: c.hint
+            };
+          }
+        ]
+      };
+
+      // Расширенный бонусный модуль: 8 разноплановых заданий по всему практикуму
+      const BONUS_MODULE = {
+        generate: function () {
+          const bonusPool = [
+            // Бонус 1 • Объём памяти и расчёт (single)
+            function () {
+              return {
+                type: "single",
+                badge: "⚡ БОНУС-МИКС 1/8 • Память и объём (+1 бонус)",
+                prompt: "На флешке свободно ровно 10 ГБ. Нужно перенести три вещи: 4K-ролик (4 ГБ), папку с фотографиями (2 ГБ) и архив с 3D-игрой (9 ГБ). Что поместится на флешку одновременно за один раз?",
+                hintRef: "Сложи объёмы в уме: 4 + 2 = 6 ГБ (влезет в 10 ГБ), а вот 9 + 2 = 11 ГБ и 9 + 4 = 13 ГБ уже превышают 10 ГБ.",
+                options: shuffle([
+                  { label: "4K-ролик и папка с фотографиями (в сумме 6 ГБ из 10 ГБ)", correct: true },
+                  { label: "Архив с 3D-игрой и папка с фотографиями (в сумме 11 ГБ — флешка сама немного ужмёт)", correct: false },
+                  { label: "4K-ролик и архив с 3D-игрой (в сумме 13 ГБ)", correct: false },
+                  { label: "Все три пункта сразу, если переименовать файлы покороче", correct: false }
+                ])
+              };
+            },
+
+            // Бонус 2 • Железо и диагностика (matching, 5 -> 4)
+            function () {
+              const pool = [
+                {
+                  left: "Свёрнутые приложения постоянно перезапускаются с нуля",
+                  right: "Нехватка оперативной памяти (ОЗУ)"
+                },
+                {
+                  left: "Игра плавная первые 10 минут, затем корпус горячий и FPS падает",
+                  right: "Защита процессора от перегрева (троттлинг)"
+                },
+                {
+                  left: "Камера не даёт сохранить новый снимок из-за переполнения памяти",
+                  right: "Закончилось место на накопителе"
+                },
+                {
+                  left: "Батарея садится вдвое быстрее на ярком солнце с картой маршрута",
+                  right: "Высокая яркость экрана и активный GPS"
+                },
+                {
+                  left: "Машина в гонке не реагирует на наклоны телефона влево и вправо",
+                  right: "Отключено управление через гироскоп"
+                }
+              ];
+              return {
+                type: "matching",
+                badge: "⚡ БОНУС-МИКС 2/8 • Железо и диагностика (+1 бонус)",
+                prompt: "Сопоставь проблему со смартфоном с её самой точной технической причиной:",
+                hintRef: "Разделяй ОЗУ (фоновые приложения), накопитель (хранение фото), нагрев (сброс FPS) и экран/GPS (расход заряда).",
+                pairs: pickMany(pool, 4),
+                choices: [
+                  "Нехватка оперативной памяти (ОЗУ)",
+                  "Защита процессора от перегрева (троттлинг)",
+                  "Закончилось место на накопителе",
+                  "Высокая яркость экрана и активный GPS",
+                  "Отключено управление через гироскоп"
+                ]
+              };
+            },
+
+            // Бонус 3 • Опасные расширения файлов (multi)
+            function () {
+              return {
+                type: "multi",
+                badge: "⚡ БОНУС-МИКС 3/8 • Маскировка файлов (+1 бонус)",
+                prompt: "Незнакомец скинул в общий чат несколько файлов. Какие из них реально ОПАСНО запускать, потому что внутри может быть вредоносная программа?",
+                hintRef: "Смотри строго на ПОСЛЕДНЕЕ расширение после точки: .exe и .apk — это исполняемые программы и установщики, даже если перед ними написано «foto.jpg».",
+                options: shuffle([
+                  { label: "free_skins_setup.exe — запускаемая программа для Windows", correct: true },
+                  { label: "mod_unlimited_gold.apk — установщик приложения из неизвестного источника", correct: true },
+                  { label: "foto_prikol.jpg.exe — файл с двойным расширением, маскирующийся под картинку", correct: true },
+                  { label: "raspisanie_urokov.txt — обычный текстовый файл без кода", correct: false },
+                  { label: "poster_final.png — обычное изображение от организатора", correct: false }
+                ])
+              };
+            },
+
+            // Бонус 4 • Поиск поддельного адреса (single)
+            function () {
+              return {
+                type: "single",
+                badge: "⚡ БОНУС-МИКС 4/8 • Охота на фишинг (+1 бонус)",
+                prompt: "Представь, что официальный игровой сервис находится по адресу gamehub.ru. Какая ссылка в адресной строке браузера — НАСТОЯЩАЯ и защищённая, а не подделка?",
+                hintRef: "Обращай внимание на протокол https://, точное написание каждой буквы (без подмены m на rn) и главное имя перед первым слэшем.",
+                options: shuffle([
+                  { label: "https://gamehub.ru/login", correct: true },
+                  { label: "https://garnehub.ru/login", correct: false },
+                  { label: "https://gamehub.ru.free-drop.top/login", correct: false },
+                  { label: "http://gamehub-bonus-2026.xyz/login", correct: false }
+                ])
+              };
+            },
+
+            // Бонус 5 • Подбор идеального инструмента (matching, 5 -> 4)
+            function () {
+              const pool = [
+                {
+                  left: "Одновременно с друзьями редактировать один общий текст",
+                  right: "Облачный документ с правами «Редактор»"
+                },
+                {
+                  left: "Передать 50 фотографий одним пакетом, не потеряв папки",
+                  right: "Упаковать файлы в ZIP-архив"
+                },
+                {
+                  left: "Показать презентацию на чужом ПК без сбоя шрифтов",
+                  right: "Сохранить копию в формате PDF"
+                },
+                {
+                  left: "Поставить эмблему команды на цветной фон без белого квадрата",
+                  right: "Сохранить эмблему в формате PNG"
+                },
+                {
+                  left: "Отправить снимок чертежа в чат без мыла и потери чёткости",
+                  right: "Отправить фото «как файл» без сжатия"
+                }
+              ];
+              return {
+                type: "matching",
+                badge: "⚡ БОНУС-МИКС 5/8 • Цифровой арсенал (+1 бонус)",
+                prompt: "Подбери самое грамотное решение для каждой повседневной задачи:",
+                hintRef: "PDF фиксирует макет, PNG даёт прозрачный фон, ZIP объединяет пачку файлов, а облако спасает от десятков версий документа.",
+                pairs: pickMany(pool, 4),
+                choices: [
+                  "Облачный документ с правами «Редактор»",
+                  "Упаковать файлы в ZIP-архив",
+                  "Сохранить копию в формате PDF",
+                  "Сохранить эмблему в формате PNG",
+                  "Отправить фото «как файл» без сжатия"
+                ]
+              };
+            },
+
+            // Бонус 6 • Проверка паролей на прочность (multi)
+            function () {
+              return {
+                type: "multi",
+                badge: "⚡ БОНУС-МИКС 6/8 • Проверка паролей (+1 бонус)",
+                prompt: "Отметь ВСЕ пароли из списка, которые считаются СЛАБЫМИ и легко взламываются за секунды:",
+                hintRef: "Слабые пароли — это короткие слова, ряды клавиш на клавиатуре (qwerty) и личные данные (имя + год рождения).",
+                options: shuffle([
+                  { label: "qwerty12345 (клавиатурный ряд и цифры по порядку)", correct: true },
+                  { label: "ivan2012 (имя и год рождения, которые легко найти в профиле)", correct: true },
+                  { label: "password1 (одно из самых частых словарных слов в мире)", correct: true },
+                  { label: "7kL!m9#Qr2vX (длинная случайная комбинация разных символов)", correct: false },
+                  { label: "Siniy-Kaktus-84-Poezd! (длинная нестандартная парольная фраза)", correct: false }
+                ])
+              };
+            },
+
+            // Бонус 7 • Мини-трассировка алгоритма (input, цифры и кириллица)
+            function () {
+              const variants = [
+                {
+                  title: "БОНУС-СИМУЛЯТОР • ТУРНИРНЫЙ БОТ",
+                  start: "Старт: Энергия = 30 • Очки = 0",
+                  steps: "Шаг 1 (ЦИКЛ 3 раза): пройти уровень (+20 очков, -10 энергии).<br/>Шаг 2 (УСЛОВИЕ): ЕСЛИ Очки >= 50 И Энергия == 0 → ранг МАСТЕР. ИНАЧЕ → ранг СТАЖЁР.",
+                  answer: "60-0-МАСТЕР",
+                  hint: "После 3 повторов: Очки = 60, Энергия = 30 - 30 = 0. Оба условия (60 >= 50 И 0 == 0) верны — значит МАСТЕР."
+                },
+                {
+                  title: "БОНУС-СИМУЛЯТОР • КОСМИЧЕСКИЙ ДРОН",
+                  start: "Старт: Энергия = 40 • Очки = 10",
+                  steps: "Шаг 1 (ЦИКЛ 2 раза): собрать сигнал (+15 очков, -10 энергии).<br/>Шаг 2 (УСЛОВИЕ): ЕСЛИ Очки >= 50 → ранг МАСТЕР. ИНАЧЕ → ранг СТАЖЁР.",
+                  answer: "40-20-СТАЖЁР",
+                  hint: "После 2 повторов: Очки = 10 + 30 = 40, Энергия = 40 - 20 = 20. Условие 40 >= 50 ложно — значит СТАЖЁР."
+                }
+              ];
+              const v = pickOne(variants);
+              return {
+                type: "input",
+                badge: "⚡ БОНУС-МИКС 7/8 • Логика алгоритма (+1 бонус)",
+                prompt:
+                  "Просчитай алгоритм в уме и введи итог (3 части через дефис): (1) Очки, (2) Энергия, (3) Ранг:" +
+                  '<span class="block mt-3 rounded-2xl bg-slate-900 text-slate-100 p-4 text-sm font-normal border border-slate-700 shadow-sm">' +
+                    '<span class="block text-[11px] font-mono-code font-bold uppercase tracking-wider text-sky-400 mb-2">' + v.title + '</span>' +
+                    '<span class="block font-mono-code text-xs bg-slate-800 rounded-xl p-3 text-amber-300 border border-slate-700 mb-2">' + v.start + '</span>' +
+                    '<span class="block font-mono-code text-xs bg-slate-800 rounded-xl p-3 text-emerald-300 border border-slate-700 leading-relaxed">' + v.steps + '</span>' +
+                  '</span>',
+                helperAlphabet: "Формат (цифры и кириллица): ОЧКИ-ЭНЕРГИЯ-[МАСТЕР / СТАЖЁР]",
+                placeholder: "Например: 33-44-РАНГ",
+                expectedAnswer: v.answer,
+                hintRef: v.hint
+              };
+            },
+
+            // Бонус 8 • Критическая проверка ИИ (input, только кириллица)
+            function () {
+              return {
+                type: "input",
+                badge: "⚡ БОНУС-МИКС 8/8 • Проверка нейросети (+1 бонус)",
+                prompt:
+                  "Разбери короткую ситуацию с нейросетью и собери код ответа (3 слова через дефис):" +
+                  '<span class="block mt-3 rounded-2xl bg-slate-900 text-slate-100 p-4 text-sm font-normal border border-slate-700 shadow-sm">' +
+                    '<span class="block text-[11px] font-mono-code font-bold uppercase tracking-wider text-sky-400 mb-2">ИИ-ТЕСТ • СОМНИТЕЛЬНАЯ ДАТА</span>' +
+                    '<span class="block leading-relaxed mb-2">Нейросеть написала для слайда: «Первый домашний Wi-Fi изобрели в 1899 году для подключения смартфонов».</span>' +
+                    '<span class="block font-mono-code text-xs bg-slate-800 rounded-xl p-3 text-emerald-300 border border-slate-700">Определи: (1) как называется такая выдумка ИИ, (2) нужно ли сверять подобные факты, (3) что сделать со слайдом.</span>' +
+                  '</span>',
+                helperAlphabet: "Формат (кириллица): [ГАЛЛЮЦИНАЦИЯ / ВИРУС]-[ДА / НЕТ]-[ИСПРАВИТЬ / ОСТАВИТЬ]",
+                placeholder: "Например: ТЕРМИН-ОТВЕТ-ДЕЙСТВИЕ",
+                expectedAnswer: "ГАЛЛЮЦИНАЦИЯ-ДА-ИСПРАВИТЬ",
+                hintRef: "Уверенная выдумка нейросети называется ГАЛЛЮЦИНАЦИЯ, факты от ИИ сверять ДА — обязательно, а ошибочный текст нужно ИСПРАВИТЬ."
+              };
+            }
+          ];
+
+          const pickFn = pickOne(bonusPool);
+          return pickFn();
+        }
+      };
+
+      // === КОНЕЦ НЕЗАВИСИМЫХ МОДУЛЕЙ ЭТАПОВ ===
+
+      const STAGES_CONFIG = [
+        STAGE_01, STAGE_02, STAGE_03, STAGE_04, STAGE_05,
+        STAGE_06, STAGE_07, STAGE_08, STAGE_09, STAGE_10
+      ];
+
+      /***********************************************************************
+       * 2. РАСПИСАНИЕ И КОНФИГУРАЦИЯ ВРЕМЕНИ УРОКА
+       ***********************************************************************/
+      const SCHEDULE_SLOTS = [
+        { hour: 11, minute: 35, label: "11:35", mode: "60MIN", durationMin: 60, requiredLevels: 3 },
+        { hour: 13, minute: 15, label: "13:15", mode: "35MIN", durationMin: 35, requiredLevels: 2 },
+        { hour: 14, minute: 5,  label: "14:05", mode: "35MIN", durationMin: 35, requiredLevels: 2 }
+      ];
+
+      const MAX_PAUSE_SECONDS = 300;       // 5 минут максимум на 1 паузу за урок
+      const READING_LOCK_STANDARD_SEC = 3; // Защита от прокликивания на обычных уровнях (3 с)
+      const READING_LOCK_BONUS_SEC = 5;    // Усиленная защита от прокликивания в бонус-режиме (5 с)
+
+      let currentLessonMode = "60MIN";
+      let TOTAL_LESSON_SEC = 3600;
+
+      function applyLessonModeTimings(mode) {
+        currentLessonMode = mode === "35MIN" ? "35MIN" : "60MIN";
+        let cumulative = 0;
+        for (let i = 0; i < STAGES_CONFIG.length; i++) {
+          const s = STAGES_CONFIG[i];
+          s.durationSec = currentLessonMode === "35MIN" ? s.duration35Sec : s.duration60Sec;
+          s.startOffsetSec = cumulative;
+          s.endOffsetSec = cumulative + s.durationSec;
+          cumulative += s.durationSec;
+        }
+        TOTAL_LESSON_SEC = cumulative;
+      }
+
+      function getRequiredLevelsForPass(mode) {
+        const m = mode || currentLessonMode;
+        return m === "35MIN" ? 2 : 3;
+      }
+
+      function isStagePassed(stageState, mode) {
+        return stageState.levelsCompleted >= getRequiredLevelsForPass(mode);
+      }
+
+      applyLessonModeTimings("60MIN");
+
+      /***********************************************************************
+       * 3. СОСТОЯНИЕ УЧЕНИКА (ПРОГРЕСС, ПАУЗА, ШТРАФЫ)
+       ***********************************************************************/
+      function createFreshState() {
+        return {
+          seed: Math.floor(Math.random() * 900000) + 100000,
+          bonusPoints: 0,
+          consecutiveErrors: 0,
+          pauseUsed: false,
+          isPaused: false,
+          pauseStartedAtMs: null,
+          totalPausedMs: 0,
+          stages: STAGES_CONFIG.map(function (s) {
+            return {
+              id: s.id,
+              levelsCompleted: 0,
+              passed: false,
+              bonusSolvedInStage: 0
+            };
+          })
+        };
+      }
+
+      function loadOrInitState() {
+        try {
+          const raw = sessionStorage.getItem(LESSON_META.StorageKey);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.stages) && parsed.stages.length === 10) {
+              if (parsed.isPaused && parsed.pauseStartedAtMs) {
+                const spentMs = Math.min(MAX_PAUSE_SECONDS * 1000, Math.max(0, Date.now() - parsed.pauseStartedAtMs));
+                if (spentMs >= MAX_PAUSE_SECONDS * 1000) {
+                  parsed.totalPausedMs = (parsed.totalPausedMs || 0) + MAX_PAUSE_SECONDS * 1000;
+                  parsed.isPaused = false;
+                  parsed.pauseStartedAtMs = null;
+                }
+              }
+              return parsed;
+            }
+          }
+        } catch (err) {}
+        return createFreshState();
+      }
+
+      let appState = loadOrInitState();
+
+      function saveState() {
+        try {
+          sessionStorage.setItem(LESSON_META.StorageKey, JSON.stringify(appState));
+        } catch (err) {}
+      }
+
+      /***********************************************************************
+       * 4. УПРАВЛЕНИЕ РАСПИСАНИЕМ И ПАУЗОЙ
+       ***********************************************************************/
+      let timeMode = "AUTO"; // "AUTO", "FORCE_LESSON", "FORCE_WAITING", "FORCE_FINAL"
+      let forcedStartTimestampMs = null;
+
+      let scheduledTargetSlot = null;
+      let lockedAutoSlot = null;
+
+      let activeStageIndex = -1;
+      let currentTaskData = null;
+      let selectedSingleIndex = null;
+      let selectedMultiIndices = {};
+
+      let cooldownTimerId = null;
+      let cooldownRemainingSec = 0;
+      let readingLockTimerId = null;
+      let readingLockRemainingSec = 0;
+let isEvaluatingAnswer = false;
+      let lastErrorHintText = "";
+      let finalScreenRendered = false;
+
+      function findNearestUpcomingSlot(now) {
+        let nearestSlot = null;
+        let nearestDiffSec = null;
+
+        for (let i = 0; i < SCHEDULE_SLOTS.length; i++) {
+          const slot = SCHEDULE_SLOTS[i];
+          const candidate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), slot.hour, slot.minute, 0, 0);
+          const diffSec = Math.floor((candidate.getTime() - now.getTime()) / 1000);
+          if (diffSec > 0 && (nearestDiffSec === null || diffSec < nearestDiffSec)) {
+            nearestDiffSec = diffSec;
+            nearestSlot = {
+              hour: slot.hour,
+              minute: slot.minute,
+              label: slot.label,
+              mode: slot.mode,
+              durationMin: slot.durationMin,
+              requiredLevels: slot.requiredLevels,
+              targetTimestampMs: candidate.getTime(),
+              isTomorrow: false
+            };
+          }
+        }
+
+        if (!nearestSlot) {
+          const first = SCHEDULE_SLOTS[0];
+          const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, first.hour, first.minute, 0, 0);
+          nearestDiffSec = Math.floor((tomorrow.getTime() - now.getTime()) / 1000);
+          nearestSlot = {
+            hour: first.hour,
+            minute: first.minute,
+            label: first.label,
+            mode: first.mode,
+            durationMin: first.durationMin,
+            requiredLevels: first.requiredLevels,
+            targetTimestampMs: tomorrow.getTime(),
+            isTomorrow: true
+          };
+        }
+
+        return { slot: nearestSlot, secondsUntilStart: nearestDiffSec };
+      }
+
+      function lockNextUpcomingSlotOnStartup() {
+        const up = findNearestUpcomingSlot(new Date());
+        scheduledTargetSlot = up.slot;
+        lockedAutoSlot = null;
+      }
+
+      lockNextUpcomingSlotOnStartup();
+
+      function getEffectivePausedMs(nowMs) {
+        let total = appState.totalPausedMs || 0;
+        if (appState.isPaused && appState.pauseStartedAtMs) {
+          const currentPauseElapsed = Math.max(0, nowMs - appState.pauseStartedAtMs);
+          total += Math.min(MAX_PAUSE_SECONDS * 1000, currentPauseElapsed);
+        }
+        return total;
+      }
+
+      function startStudentPause() {
+        if (appState.pauseUsed || appState.isPaused) return;
+        appState.pauseUsed = true;
+        appState.isPaused = true;
+        appState.pauseStartedAtMs = Date.now();
+        saveState();
+        tickMainLoop();
+      }
+
+      function resumeFromStudentPause() {
+        if (!appState.isPaused) return;
+        const nowMs = Date.now();
+        const spentMs = Math.min(
+          MAX_PAUSE_SECONDS * 1000,
+          Math.max(0, nowMs - (appState.pauseStartedAtMs || nowMs))
+        );
+        appState.totalPausedMs = (appState.totalPausedMs || 0) + spentMs;
+        appState.isPaused = false;
+        appState.pauseStartedAtMs = null;
+        saveState();
+        tickMainLoop();
+      }
+
+      function computeLessonStatus() {
+        const now = new Date();
+        const nowMs = now.getTime();
+
+        if (appState.isPaused && appState.pauseStartedAtMs) {
+          const pauseElapsedSec = Math.floor((nowMs - appState.pauseStartedAtMs) / 1000);
+          if (pauseElapsedSec >= MAX_PAUSE_SECONDS) {
+            resumeFromStudentPause();
+          }
+        }
+
+        if (timeMode === "FORCE_WAITING") {
+          const up = findNearestUpcomingSlot(now);
+          return { state: "WAITING", nextSlot: up.slot, secondsUntilStart: up.secondsUntilStart, now: now };
+        }
+
+        if (timeMode === "FORCE_FINAL") {
+          return { state: "FINISHED", now: now };
+        }
+
+        const pausedMs = getEffectivePausedMs(nowMs);
+
+        if (timeMode === "FORCE_LESSON" && forcedStartTimestampMs !== null) {
+          const elapsedSec = Math.floor((nowMs - forcedStartTimestampMs - pausedMs) / 1000);
+          if (elapsedSec >= TOTAL_LESSON_SEC) {
+            return { state: "FINISHED", now: now };
+          }
+          return {
+            state: "ACTIVE",
+            elapsedSec: Math.max(0, elapsedSec),
+            now: now
+          };
+        }
+
+        if (!lockedAutoSlot && scheduledTargetSlot && nowMs >= scheduledTargetSlot.targetTimestampMs) {
+          lockedAutoSlot = {
+            label: scheduledTargetSlot.label,
+            mode: scheduledTargetSlot.mode,
+            durationMin: scheduledTargetSlot.durationMin,
+            startMs: scheduledTargetSlot.targetTimestampMs
+          };
+          applyLessonModeTimings(lockedAutoSlot.mode);
+        }
+
+        if (lockedAutoSlot) {
+          applyLessonModeTimings(lockedAutoSlot.mode);
+          const elapsedSec = Math.floor((nowMs - lockedAutoSlot.startMs - pausedMs) / 1000);
+          if (elapsedSec >= 0 && elapsedSec < TOTAL_LESSON_SEC) {
+            return { state: "ACTIVE", elapsedSec: elapsedSec, now: now };
+          } else if (elapsedSec >= TOTAL_LESSON_SEC) {
+            return { state: "FINISHED", now: now };
+          }
+        }
+
+        if (!scheduledTargetSlot || scheduledTargetSlot.targetTimestampMs <= nowMs) {
+          scheduledTargetSlot = findNearestUpcomingSlot(now).slot;
+        }
+        const secondsUntil = Math.max(0, Math.floor((scheduledTargetSlot.targetTimestampMs - nowMs) / 1000));
+
+        return {
+          state: "WAITING",
+          nextSlot: scheduledTargetSlot,
+          secondsUntilStart: secondsUntil,
+          now: now
+        };
+      }
+
+      function formatHMS(totalSeconds) {
+        const sec = Math.max(0, Math.floor(totalSeconds));
+        const h = Math.floor(sec / 3600);
+        const m = Math.floor((sec % 3600) / 60);
+        const s = sec % 60;
+        return [h, m, s].map(function (v) { return String(v).padStart(2, "0"); }).join(":");
+      }
+
+      function formatMS(totalSeconds) {
+        const sec = Math.max(0, Math.floor(totalSeconds));
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return [m, s].map(function (v) { return String(v).padStart(2, "0"); }).join(":");
+      }
+
+      /***********************************************************************
+       * 5. ЗАГРУЗКА ЗАДАНИЙ, ЗАЩИТА ОТ ПРОКЛИКИВАНИЯ И ОТРИСОВКА РАБОЧЕЙ ЗОНЫ
+       ***********************************************************************/
+      function getTaskSignature(task) {
+        if (!task) return "";
+        let sig = String(task.prompt || "");
+        if (task.type === "matching" && Array.isArray(task.pairs)) {
+          sig += "|" + task.pairs.map(function (p) { return p.left + "=>" + p.right; }).sort().join(";");
+        }
+        return sig;
+      }
+
+      function clearTaskTimers() {
+        if (cooldownTimerId) {
+          clearInterval(cooldownTimerId);
+          cooldownTimerId = null;
+        }
+        cooldownRemainingSec = 0;
+
+        if (readingLockTimerId) {
+          clearInterval(readingLockTimerId);
+          readingLockTimerId = null;
+        }
+        readingLockRemainingSec = 0;
+        isEvaluatingAnswer = false;
+      }
+
+      function startReadingLock(seconds) {
+        if (readingLockTimerId) {
+          clearInterval(readingLockTimerId);
+        }
+        readingLockRemainingSec = seconds;
+        updateSubmitButtonLockState();
+
+        readingLockTimerId = setInterval(function () {
+          if (appState.isPaused) return;
+
+          readingLockRemainingSec -= 1;
+          if (readingLockRemainingSec <= 0) {
+            readingLockRemainingSec = 0;
+            clearInterval(readingLockTimerId);
+            readingLockTimerId = null;
+          }
+          updateSubmitButtonLockState();
+        }, 1000);
+      }
+
+      function updateSubmitButtonLockState() {
+        const submitBtn = document.getElementById("submitTaskBtn");
+        if (!submitBtn) return;
+
+        if (readingLockRemainingSec > 0) {
+          submitBtn.disabled = true;
+          submitBtn.className = "px-6 py-3 rounded-xl bg-slate-300 text-slate-600 font-extrabold text-sm cursor-not-allowed transition";
+          submitBtn.textContent = "⏳ Прочитай условие (" + readingLockRemainingSec + " с)...";
+        } else {
+          submitBtn.disabled = false;
+          submitBtn.className = "px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow-sm transition cursor-pointer";
+          submitBtn.textContent = "Проверить ответ →";
+        }
+      }
+
+      function loadCurrentStageTask(avoidPrevious) {
+        clearTaskTimers();
+        selectedSingleIndex = null;
+        selectedMultiIndices = {};
+
+        if (activeStageIndex < 0 || activeStageIndex >= STAGES_CONFIG.length) return;
+        const stageModule = STAGES_CONFIG[activeStageIndex];
+        const stState = appState.stages[activeStageIndex];
+        const prevSig = avoidPrevious ? getTaskSignature(currentTaskData) : "";
+
+        const isBonus = stState.levelsCompleted >= 3;
+        let nextTask = null;
+
+        for (let attempt = 0; attempt < 6; attempt++) {
+          if (!isBonus) {
+            const levelGenerator = stageModule.levels[stState.levelsCompleted];
+            nextTask = levelGenerator();
+          } else {
+            nextTask = BONUS_MODULE.generate(activeStageIndex, stageModule);
+          }
+          if (!avoidPrevious || !prevSig || getTaskSignature(nextTask) !== prevSig) {
+            break;
+          }
+        }
+
+        currentTaskData = nextTask;
+        renderWorkspace();
+        startReadingLock(isBonus ? READING_LOCK_BONUS_SEC : READING_LOCK_STANDARD_SEC);
+      }
+
+      function updateHeaderAndStepper(stageIdx, stageRemainingSec) {
+        const stageCfg = STAGES_CONFIG[stageIdx];
+        const stState = appState.stages[stageIdx];
+        const reqLevels = getRequiredLevelsForPass();
+        const passed = isStagePassed(stState);
+        stState.passed = passed;
+
+        document.getElementById("headerStageBadge").textContent = "Этап " + stageCfg.id + " из 10";
+        document.getElementById("headerStageTitle").textContent = stageCfg.title;
+        document.getElementById("headerStageRef").textContent =
+          stageCfg.ref + " • Версия " + (currentLessonMode === "60MIN" ? "60 мин" : "35 мин");
+
+        const subtitleEl = document.getElementById("headerStageSubtitle");
+        if (reqLevels === 3) {
+          subtitleEl.textContent = "Версия 60 мин: 1. Знание → 2. Понимание → 3. Применение (ЗАЧЁТ +1 балл)";
+        } else {
+          subtitleEl.textContent = "Версия 35 мин: 1. Знание → 2. Понимание (ЗАЧЁТ +1 балл) → 3. Применение";
+        }
+
+        const dotsContainer = document.getElementById("stageDotsContainer");
+        dotsContainer.innerHTML = STAGES_CONFIG.map(function (s, idx) {
+          const st = appState.stages[idx];
+          const ok = isStagePassed(st);
+          let cls = "bg-slate-200 text-slate-600 border-slate-300";
+          if (ok && idx === stageIdx) {
+            cls = "bg-emerald-600 text-white border-emerald-700 ring-2 ring-blue-400";
+          } else if (ok) {
+            cls = "bg-emerald-500 text-white border-emerald-600";
+          } else if (idx === stageIdx) {
+            cls = "bg-blue-600 text-white border-blue-700 ring-2 ring-blue-200";
+          } else if (idx < stageIdx) {
+            cls = "bg-rose-100 text-rose-700 border-rose-300";
+          }
+          return '<div class="w-6 h-6 rounded-full border text-[11px] font-extrabold flex items-center justify-center ' + cls + '" title="Этап ' + s.id + ': ' + s.title + '">' + s.id + '</div>';
+        }).join("");
+
+        const totalEarned = appState.stages.filter(function (s) { return isStagePassed(s); }).length;
+        document.getElementById("headerTotalScore").textContent = totalEarned + " / 10";
+        document.getElementById("headerBonusScore").textContent = "+" + appState.bonusPoints;
+
+        const flagBox = document.getElementById("headerMasteryFlag");
+        const flagIcon = document.getElementById("headerMasteryIcon");
+        const flagText = document.getElementById("headerMasteryText");
+
+        if (passed) {
+          flagBox.className = "px-3.5 py-2 rounded-xl border-2 text-xs font-extrabold tracking-wide uppercase flex items-center gap-2 bg-emerald-100 border-emerald-600 text-emerald-800 shadow-sm";
+          flagIcon.className = "w-2.5 h-2.5 rounded-full bg-emerald-600";
+          flagText.textContent = "СТАТУС: ДОСТАТОЧНО (+1 БАЛЛ)";
+        } else {
+          flagBox.className = "px-3.5 py-2 rounded-xl border text-xs font-extrabold tracking-wide uppercase flex items-center gap-2 bg-rose-50 border-rose-300 text-rose-800";
+          flagIcon.className = "w-2.5 h-2.5 rounded-full bg-rose-500";
+          flagText.textContent = "СТАТУС: ПОКА 0 БАЛЛОВ (ШАГОВ: " + stState.levelsCompleted + " ИЗ " + reqLevels + ")";
+        }
+
+const pauseBtn = document.getElementById("btnStudentPause");
+        if (pauseBtn) {
+          const usedFlag = appState.pauseUsed ? "1" : "0";
+          if (pauseBtn.dataset.used !== usedFlag) {
+            pauseBtn.dataset.used = usedFlag;
+            if (appState.pauseUsed) {
+              pauseBtn.disabled = true;
+              pauseBtn.className = "px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-400 text-xs font-bold cursor-not-allowed flex items-center gap-1.5";
+              pauseBtn.innerHTML = "<span>⏸ Пауза использована</span>";
+            } else {
+              pauseBtn.disabled = false;
+              pauseBtn.className = "px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5";
+              pauseBtn.innerHTML = "<span>⏸ Пауза (1 раз • до 5 мин)</span>";
+            }
+          }
+        }
+
+        const timerBox = document.getElementById("headerTimerBox");
+        const timerText = document.getElementById("headerStageTimer");
+        timerText.textContent = formatMS(stageRemainingSec);
+
+        timerBox.classList.remove("timer-warn", "timer-danger");
+        if (stageRemainingSec <= 15) {
+          timerBox.classList.add("timer-danger");
+        } else if (stageRemainingSec <= 30) {
+          timerBox.classList.add("timer-warn");
+        }
+
+        const stepper = document.getElementById("levelStepper");
+        const stepsMeta = [
+          { idx: 0, label: "1. Знание", sub: "База и понятия" },
+          {
+            idx: 1,
+            label: "2. Понимание",
+            sub: reqLevels === 2 ? "🎯 Даёт ЗАЧЁТ (+1 балл)" : "Причины и сравнения"
+          },
+          {
+            idx: 2,
+            label: "3. Применение",
+            sub: reqLevels === 3 ? "🎯 Даёт ЗАЧЁТ (+1 балл)" : "Реальный кейс"
+          },
+          { idx: 3, label: "⚡ Бонус-тренажёр", sub: "Дополнительные баллы" }
+        ];
+
+        stepper.innerHTML = stepsMeta.map(function (m) {
+          const done = stState.levelsCompleted > m.idx;
+          const active = stState.levelsCompleted === m.idx;
+          let boxCls = "border-slate-200 bg-slate-100 text-slate-400";
+          let badge = "🔒";
+
+          if (done) {
+            boxCls = "border-emerald-300 bg-emerald-50 text-emerald-900";
+            badge = "✅";
+          } else if (active) {
+            boxCls = m.idx === 3
+              ? "border-indigo-400 bg-indigo-50 text-indigo-950 ring-2 ring-indigo-100"
+              : "border-blue-500 bg-blue-50 text-slate-900 ring-2 ring-blue-100";
+            badge = m.idx === 3 ? "⚡" : "▶";
+          }
+
+          return (
+            '<div class="rounded-xl border px-3.5 py-2.5 flex items-center justify-between ' + boxCls + '">' +
+              '<div>' +
+                '<div class="text-xs font-extrabold">' + m.label + '</div>' +
+                '<div class="text-[11px] opacity-85">' + m.sub + '</div>' +
+              '</div>' +
+              '<span class="text-base font-bold">' + badge + '</span>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      function renderWorkspace() {
+        const workspace = document.getElementById("taskWorkspace");
+        if (!workspace || !currentTaskData || activeStageIndex < 0) return;
+
+        const stState = appState.stages[activeStageIndex];
+        const reqLevels = getRequiredLevelsForPass();
+        const isBonusMode = stState.levelsCompleted >= 3;
+
+        if (cooldownRemainingSec > 0) {
+          workspace.innerHTML =
+            '<div class="my-auto py-8 text-center max-w-2xl mx-auto">' +
+              '<div class="w-14 h-14 rounded-2xl bg-rose-100 border border-rose-300 text-rose-700 flex items-center justify-center text-2xl font-black mx-auto mb-4">!</div>' +
+              '<h3 class="text-xl font-black text-slate-900 mb-2">Не совсем так — давай разберёмся</h3>' +
+              '<p class="text-sm text-slate-600 mb-5">' +
+                'Чтобы исключить угадывание, при ошибках подряд пауза растёт (сейчас: <b>' + appState.consecutiveErrors + '</b>), а вариант задания обновится.' +
+              '</p>' +
+              '<div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 text-left text-sm text-amber-950 mb-6">' +
+                '<div class="font-extrabold uppercase text-xs text-amber-800 mb-1">💡 Подсказка:</div>' +
+                '<div>' + lastErrorHintText + '</div>' +
+              '</div>' +
+              '<div class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 text-white font-mono-code text-sm font-bold">' +
+                '<span>Новый вариант откроется через:</span>' +
+                '<span id="cooldownSecSpan" class="text-amber-400 text-lg">' + cooldownRemainingSec + ' с</span>' +
+              '</div>' +
+            '</div>';
+          return;
+        }
+
+        let statusBanner = "";
+        if (isBonusMode) {
+          statusBanner =
+            '<div class="mb-4 px-4 py-2.5 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-wrap items-center justify-between gap-2 text-xs text-indigo-950">' +
+              '<span class="font-extrabold">✅ Все 3 основных уровня пройдены! Открыт бонус-тренажёр — можно набрать доп. баллы (защита от кликов: 5 с).</span>' +
+              '<span class="font-mono-code font-bold bg-indigo-600 text-white px-2.5 py-0.5 rounded-lg">Бонусов на этапе: +' + stState.bonusSolvedInStage + '</span>' +
+            '</div>';
+        } else {
+          const isTargetStepNow = (stState.levelsCompleted + 1) === reqLevels;
+          if (isTargetStepNow) {
+            statusBanner =
+              '<div class="mb-4 px-4 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">' +
+                '🎯 Реши этот уровень (' + reqLevels + '-й из 3) — и этап пойдёт в зачёт (+1 балл)!' +
+              '</div>';
+          }
+        }
+
+        let bodyHtml = "";
+
+        if (currentTaskData.type === "single") {
+          bodyHtml =
+            '<div class="flex flex-col gap-2.5 my-4" id="optionsListContainer">' +
+              currentTaskData.options.map(function (opt, idx) {
+                const isSel = selectedSingleIndex === idx;
+                return (
+                  '<button type="button" data-single-idx="' + idx + '" class="option-card ' + (isSel ? "selected" : "") + '">' +
+                    '<span class="option-indicator">✓</span>' +
+                    '<span class="font-medium">' + opt.label + '</span>' +
+                  '</button>'
+                );
+              }).join("") +
+            '</div>';
+        } else if (currentTaskData.type === "multi") {
+          bodyHtml =
+            '<div class="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-3 py-1.5 inline-block mb-2">' +
+              'Отметь все верные варианты (их несколько) и нажми «Проверить ответ»' +
+            '</div>' +
+            '<div class="flex flex-col gap-2.5 my-3" id="optionsListContainer">' +
+              currentTaskData.options.map(function (opt, idx) {
+                const isSel = !!selectedMultiIndices[idx];
+                return (
+                  '<button type="button" data-multi-idx="' + idx + '" class="option-card ' + (isSel ? "selected" : "") + '">' +
+                    '<span class="option-indicator">✓</span>' +
+                    '<span class="font-medium">' + opt.label + '</span>' +
+                  '</button>'
+                );
+              }).join("") +
+            '</div>';
+        } else if (currentTaskData.type === "matching") {
+          bodyHtml =
+            '<div class="flex flex-col gap-3 my-4" id="matchingListContainer">' +
+              currentTaskData.pairs.map(function (pair, pIdx) {
+                const optionsHtml =
+                  '<option value="">— Выбери соответствие —</option>' +
+                  currentTaskData.choices.map(function (ch) {
+                    return '<option value="' + ch.replace(/"/g, "&quot;") + '">' + ch + '</option>';
+                  }).join("");
+                return (
+                  '<div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">' +
+                    '<div class="md:col-span-7 text-sm font-semibold text-slate-800">' + pair.left + '</div>' +
+                    '<div class="md:col-span-5">' +
+                      '<select data-pair-idx="' + pIdx + '" class="pair-select">' + optionsHtml + '</select>' +
+                    '</div>' +
+                  '</div>'
+                );
+              }).join("") +
+            '</div>';
+        } else if (currentTaskData.type === "input") {
+          bodyHtml =
+            '<div class="my-4 max-w-xl">' +
+              (currentTaskData.helperAlphabet
+                ? '<div class="font-mono-code text-xs bg-slate-100 border border-slate-300 rounded-xl p-3 mb-3 text-slate-700 font-bold tracking-wider">' + currentTaskData.helperAlphabet + '</div>'
+                : "") +
+              '<input type="text" id="taskTextInput" class="code-input font-mono-code uppercase" autocomplete="off" placeholder="' + (currentTaskData.placeholder || "Введи ответ...") + '" />' +
+            '</div>';
+        }
+
+        workspace.innerHTML =
+          '<div>' +
+            statusBanner +
+            '<div class="flex items-center justify-between gap-2 mb-2">' +
+              '<span class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-200">' +
+                currentTaskData.badge +
+              '</span>' +
+            '</div>' +
+            '<h3 class="text-lg md:text-xl font-extrabold text-slate-900 leading-snug mb-2">' +
+              currentTaskData.prompt +
+            '</h3>' +
+            bodyHtml +
+          '</div>' +
+          '<div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 mt-4">' +
+            '<div id="validationWarning" class="text-xs font-bold text-rose-600"></div>' +
+            '<button type="button" id="submitTaskBtn" class="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow-sm transition cursor-pointer">' +
+              'Проверить ответ →' +
+            '</button>' +
+          '</div>';
+
+        updateSubmitButtonLockState();
+        attachWorkspaceEvents();
+      }
+
+      function attachWorkspaceEvents() {
+        const workspace = document.getElementById("taskWorkspace");
+        if (!workspace || !currentTaskData) return;
+
+        const singleBtns = workspace.querySelectorAll("button[data-single-idx]");
+        for (let i = 0; i < singleBtns.length; i++) {
+          singleBtns[i].addEventListener("click", function () {
+            const idx = parseInt(this.getAttribute("data-single-idx"), 10);
+            selectedSingleIndex = idx;
+            for (let j = 0; j < singleBtns.length; j++) {
+              singleBtns[j].classList.toggle("selected", j === idx);
+            }
+          });
+        }
+
+        const multiBtns = workspace.querySelectorAll("button[data-multi-idx]");
+        for (let i = 0; i < multiBtns.length; i++) {
+          multiBtns[i].addEventListener("click", function () {
+            const idx = parseInt(this.getAttribute("data-multi-idx"), 10);
+            selectedMultiIndices[idx] = !selectedMultiIndices[idx];
+            this.classList.toggle("selected", !!selectedMultiIndices[idx]);
+          });
+        }
+
+        const textInput = document.getElementById("taskTextInput");
+        if (textInput) {
+          textInput.focus();
+          textInput.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              evaluateCurrentAnswer();
+            }
+          });
+        }
+
+        const submitBtn = document.getElementById("submitTaskBtn");
+        if (submitBtn) {
+          submitBtn.addEventListener("click", evaluateCurrentAnswer);
+        }
+      }
+
+      function evaluateCurrentAnswer() {
+        if (!currentTaskData || activeStageIndex < 0) return;
+        if (readingLockRemainingSec > 0 || cooldownRemainingSec > 0 || isEvaluatingAnswer || appState.isPaused) {
+          return;
+        }
+
+        const warnEl = document.getElementById("validationWarning");
+        let isCorrect = false;
+
+        if (currentTaskData.type === "single") {
+          if (selectedSingleIndex === null) {
+            if (warnEl) warnEl.textContent = "Выбери один из вариантов ответа.";
+            return;
+          }
+          isCorrect = !!currentTaskData.options[selectedSingleIndex].correct;
+        } else if (currentTaskData.type === "multi") {
+          const anyChosen = Object.keys(selectedMultiIndices).some(function (k) { return selectedMultiIndices[k]; });
+          if (!anyChosen) {
+            if (warnEl) warnEl.textContent = "Отметь хотя бы один вариант.";
+            return;
+          }
+          isCorrect = currentTaskData.options.every(function (opt, idx) {
+            const chosen = !!selectedMultiIndices[idx];
+            return chosen === !!opt.correct;
+          });
+        } else if (currentTaskData.type === "matching") {
+          const selects = document.querySelectorAll("#matchingListContainer select[data-pair-idx]");
+          for (let i = 0; i < selects.length; i++) {
+            if (!selects[i].value) {
+              if (warnEl) warnEl.textContent = "Заполни все выпадающие списки.";
+              return;
+            }
+          }
+          isCorrect = true;
+          for (let i = 0; i < selects.length; i++) {
+            const pIdx = parseInt(selects[i].getAttribute("data-pair-idx"), 10);
+            if (selects[i].value !== currentTaskData.pairs[pIdx].right) {
+              isCorrect = false;
+              break;
+            }
+          }
+} else if (currentTaskData.type === "input") {
+          const inp = document.getElementById("taskTextInput");
+          const normalizeAnswer = function (str) {
+            return String(str || "")
+              .trim()
+              .toUpperCase()
+              .replace(/Ё/g, "Е")
+              .replace(/\s*[-–—]\s*/g, "-")
+              .replace(/\s+/g, " ");
+          };
+          const val = normalizeAnswer(inp ? inp.value : "");
+          if (!val) {
+            if (warnEl) warnEl.textContent = "Введи ответ в текстовое поле.";
+            return;
+          }
+          isCorrect = val === normalizeAnswer(currentTaskData.expectedAnswer);
+        }
+
+        isEvaluatingAnswer = true;
+
+        if (isCorrect) {
+          appState.consecutiveErrors = 0;
+          const stState = appState.stages[activeStageIndex];
+          const wasBonus = stState.levelsCompleted >= 3;
+          if (!wasBonus) {
+            stState.levelsCompleted += 1;
+          } else {
+            stState.bonusSolvedInStage += 1;
+            appState.bonusPoints += 1;
+          }
+stState.passed = isStagePassed(stState);
+          saveState();
+          loadCurrentStageTask(wasBonus);
+          tickMainLoop();
+        } else {
+          appState.consecutiveErrors = (appState.consecutiveErrors || 0) + 1;
+          saveState();
+
+          const penaltySec = Math.min(15, 5 * appState.consecutiveErrors);
+          lastErrorHintText = currentTaskData.hintRef || "Перечитай условие и подумай, как это работает в реальной жизни.";
+          cooldownRemainingSec = penaltySec;
+          renderWorkspace();
+
+          cooldownTimerId = setInterval(function () {
+            if (appState.isPaused) return;
+            cooldownRemainingSec -= 1;
+            const span = document.getElementById("cooldownSecSpan");
+            if (span && cooldownRemainingSec > 0) {
+              span.textContent = cooldownRemainingSec + " с";
+            }
+            if (cooldownRemainingSec <= 0) {
+              clearTaskTimers();
+              loadCurrentStageTask(true);
+            }
+          }, 1000);
+        }
+      }
+
+      function renderFinalScreen() {
+        const totalScore = appState.stages.filter(function (s) { return isStagePassed(s); }).length;
+        const totalLevels = appState.stages.reduce(function (acc, s) { return acc + s.levelsCompleted; }, 0);
+        const reqLevels = getRequiredLevelsForPass();
+
+        const finalScreenEl = document.getElementById("finalScreen");
+        const card = document.getElementById("finalCard");
+        const badge = document.getElementById("finalStatusBadge");
+        const giantScore = document.getElementById("finalGiantScore");
+
+        badge.textContent =
+          "ПРАКТИКУМ ЗАВЕРШЁН (" +
+          (currentLessonMode === "60MIN"
+            ? "ВЕРСИЯ 60 МИН • ЗАЧЁТ ЗА 3 УРОВНЯ"
+            : "ВЕРСИЯ 35 МИН • ЗАЧЁТ ЗА 2 УРОВНЯ") +
+          ")";
+        giantScore.textContent = totalScore + " / 10";
+        document.getElementById("finalLevelsCount").textContent = totalLevels + " / 30";
+        document.getElementById("finalBonusCount").textContent = "+" + appState.bonusPoints;
+
+        if (totalScore >= 8) {
+          finalScreenEl.className = "flex-1 flex flex-col items-center justify-center p-6 min-h-screen bg-emerald-100";
+          card.className = "max-w-5xl w-full rounded-3xl border-4 border-emerald-500 p-8 md:p-12 text-center shadow-xl bg-white";
+          badge.className = "inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-widest mb-2 bg-emerald-100 text-emerald-800 border border-emerald-300";
+          giantScore.className = "giant-score font-mono-code font-black my-4 text-emerald-600";
+        } else if (totalScore >= 5) {
+          finalScreenEl.className = "flex-1 flex flex-col items-center justify-center p-6 min-h-screen bg-amber-100";
+          card.className = "max-w-5xl w-full rounded-3xl border-4 border-amber-500 p-8 md:p-12 text-center shadow-xl bg-white";
+          badge.className = "inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-widest mb-2 bg-amber-100 text-amber-900 border border-amber-300";
+          giantScore.className = "giant-score font-mono-code font-black my-4 text-amber-600";
+        } else {
+          finalScreenEl.className = "flex-1 flex flex-col items-center justify-center p-6 min-h-screen bg-rose-100";
+          card.className = "max-w-5xl w-full rounded-3xl border-4 border-rose-500 p-8 md:p-12 text-center shadow-xl bg-white";
+          badge.className = "inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-widest mb-2 bg-rose-100 text-rose-900 border border-rose-300";
+          giantScore.className = "giant-score font-mono-code font-black my-4 text-rose-600";
+        }
+
+        const breakdownEl = document.getElementById("finalStageBreakdown");
+        breakdownEl.innerHTML = STAGES_CONFIG.map(function (cfg, idx) {
+          const st = appState.stages[idx];
+          const ok = isStagePassed(st);
+          return (
+            '<div class="p-3 rounded-xl border ' + (ok ? "bg-emerald-50 border-emerald-300 text-emerald-950" : "bg-slate-50 border-slate-200 text-slate-500") + '">' +
+              '<div class="flex items-center justify-between text-xs font-extrabold mb-0.5">' +
+                '<span>Этап ' + cfg.id + '</span>' +
+                '<span class="font-mono-code px-1.5 py-0.5 rounded ' + (ok ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-700") + '">' + (ok ? "+1 балл" : "0") + '</span>' +
+              '</div>' +
+              '<div class="text-[11px] font-bold truncate">' + cfg.shortName + '</div>' +
+              '<div class="text-[10px] opacity-80 mt-0.5">Уровней: ' + st.levelsCompleted + '/3 (нужно ' + reqLevels + ')' + (st.bonusSolvedInStage > 0 ? " • Бонус +" + st.bonusSolvedInStage : "") + '</div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      /***********************************************************************
+       * 6. ГЛАВНЫЙ ЦИКЛ СИНХРОНИЗАЦИИ И ИНИЦИАЛИЗАЦИЯ
+       ***********************************************************************/
+      function applyStaticMetaLabels() {
+        document.title = LESSON_META.chapterTitle;
+        document.getElementById("courseMetaBadge").textContent = LESSON_META.courseBadge;
+        document.getElementById("waitingChapterTitle").textContent = LESSON_META.chapterTitle;
+        document.getElementById("waitingChapterSubtitle").innerHTML = LESSON_META.chapterSubtitle;
+        document.getElementById("finalChapterTitle").textContent = LESSON_META.chapterTitle;
+      }
+
+      function tickMainLoop() {
+        const waitingScreenEl = document.getElementById("waitingScreen");
+        const lessonScreenEl = document.getElementById("lessonScreen");
+        const finalScreenEl = document.getElementById("finalScreen");
+        const pauseOverlayEl = document.getElementById("pauseOverlay");
+
+        const status = computeLessonStatus();
+        const nowTimeStr = status.now.toLocaleTimeString("ru-RU", { hour12: false });
+
+        if (status.state === "WAITING") {
+          waitingScreenEl.classList.remove("hidden");
+          lessonScreenEl.classList.add("hidden");
+          finalScreenEl.classList.add("hidden");
+          pauseOverlayEl.classList.add("hidden");
+
+          const ns = status.nextSlot;
+          document.getElementById("systemClockDisplay").textContent = nowTimeStr;
+          document.getElementById("waitingCountdown").textContent = formatHMS(status.secondsUntilStart);
+          document.getElementById("waitingTargetSlotLabel").textContent =
+            "ДО СТАРТА В " + ns.label + " ОСТАЛОСЬ:";
+          document.getElementById("waitingNearestStartInfo").textContent =
+            ns.label + " (версия " + ns.durationMin + " мин" + (ns.isTomorrow ? ", завтра" : "") + ")";
+          document.getElementById("waitingBadgeModeText").textContent =
+            "БЛИЖАЙШИЙ СТАРТ: " + ns.label + " (" + ns.durationMin + " МИН)";
+
+          const ruleEl = document.getElementById("waitingPassRuleDesc");
+          if (ns.mode === "60MIN") {
+            ruleEl.innerHTML =
+              'В 60-минутной версии (<b>' + ns.label + '</b>) для зачёта этапа нужно пройти <b>все 3 уровня</b> (Знание → Понимание → Применение), чтобы статус стал <b class="text-emerald-700">ДОСТАТОЧНО (+1 балл)</b>.';
+          } else {
+            ruleEl.innerHTML =
+              'В 35-минутной версии (<b>' + ns.label + '</b>) для зачёта этапа достаточно пройти <b>2 уровня из 3</b> (Знание → Понимание), чтобы статус стал <b class="text-emerald-700">ДОСТАТОЧНО (+1 балл)</b>.';
+          }
+
+activeStageIndex = -1;
+          finalScreenRendered = false;
+          return;
+        }
+
+        if (status.state === "FINISHED") {
+          waitingScreenEl.classList.add("hidden");
+          lessonScreenEl.classList.add("hidden");
+          pauseOverlayEl.classList.add("hidden");
+          finalScreenEl.classList.remove("hidden");
+          clearTaskTimers();
+          if (!finalScreenRendered) {
+            renderFinalScreen();
+            finalScreenRendered = true;
+          }
+          activeStageIndex = -1;
+          return;
+        }
+
+        finalScreenRendered = false;
+        waitingScreenEl.classList.add("hidden");
+        finalScreenEl.classList.add("hidden");
+        lessonScreenEl.classList.remove("hidden");
+
+        if (appState.isPaused && appState.pauseStartedAtMs) {
+          pauseOverlayEl.classList.remove("hidden");
+          const pauseElapsedSec = Math.floor((Date.now() - appState.pauseStartedAtMs) / 1000);
+          const pauseRemainingSec = Math.max(0, MAX_PAUSE_SECONDS - pauseElapsedSec);
+          document.getElementById("pauseCountdownDisplay").textContent = formatMS(pauseRemainingSec);
+        } else {
+          pauseOverlayEl.classList.add("hidden");
+        }
+
+        const elapsed = status.elapsedSec;
+        let foundStageIdx = -1;
+        for (let i = 0; i < STAGES_CONFIG.length; i++) {
+          if (elapsed >= STAGES_CONFIG[i].startOffsetSec && elapsed < STAGES_CONFIG[i].endOffsetSec) {
+            foundStageIdx = i;
+            break;
+          }
+        }
+        if (foundStageIdx === -1) {
+          foundStageIdx = STAGES_CONFIG.length - 1;
+        }
+
+        const stageCfg = STAGES_CONFIG[foundStageIdx];
+        const stageRemainingSec = stageCfg.endOffsetSec - elapsed;
+
+        if (foundStageIdx !== activeStageIndex) {
+          activeStageIndex = foundStageIdx;
+          loadCurrentStageTask(false);
+        }
+
+        updateHeaderAndStepper(activeStageIndex, stageRemainingSec);
+      }
+
+      function initControls() {
+        const panel = document.getElementById("teacherPanel");
+        const waitingBadge = document.getElementById("secretTeacherBadge");
+        const headerBadge = document.getElementById("headerStageBadge");
+        let clickCount = 0;
+        let clickTimer = null;
+
+        function handleSecretClick() {
+          clickCount += 1;
+          if (clickTimer) clearTimeout(clickTimer);
+          if (clickCount >= 5) {
+            panel.classList.toggle("hidden");
+            clickCount = 0;
+          } else {
+            clickTimer = setTimeout(function () {
+              clickCount = 0;
+            }, 1800);
+          }
+        }
+
+        if (waitingBadge) waitingBadge.addEventListener("click", handleSecretClick);
+        if (headerBadge) headerBadge.addEventListener("click", handleSecretClick);
+
+        window.addEventListener("keydown", function (e) {
+          if (e.altKey && (e.key === "s" || e.key === "S" || e.key === "ы" || e.key === "Ы")) {
+            e.preventDefault();
+            panel.classList.toggle("hidden");
+          }
+        });
+
+        const pauseBtn = document.getElementById("btnStudentPause");
+        if (pauseBtn) {
+          pauseBtn.addEventListener("click", startStudentPause);
+        }
+        const resumeBtn = document.getElementById("btnResumeFromPause");
+        if (resumeBtn) {
+          resumeBtn.addEventListener("click", resumeFromStudentPause);
+        }
+
+        document.getElementById("closeTeacherPanelBtn").addEventListener("click", function () {
+          panel.classList.add("hidden");
+        });
+
+        document.getElementById("btnForceStart60").addEventListener("click", function () {
+          applyLessonModeTimings("60MIN");
+          appState.totalPausedMs = 0;
+          appState.isPaused = false;
+          appState.pauseStartedAtMs = null;
+          saveState();
+          timeMode = "FORCE_LESSON";
+          forcedStartTimestampMs = Date.now();
+          activeStageIndex = -1;
+          tickMainLoop();
+        });
+
+        document.getElementById("btnForceStart35").addEventListener("click", function () {
+          applyLessonModeTimings("35MIN");
+          appState.totalPausedMs = 0;
+          appState.isPaused = false;
+          appState.pauseStartedAtMs = null;
+          saveState();
+          timeMode = "FORCE_LESSON";
+          forcedStartTimestampMs = Date.now();
+          activeStageIndex = -1;
+          tickMainLoop();
+        });
+
+        document.getElementById("btnForceWaiting").addEventListener("click", function () {
+          timeMode = "AUTO";
+          forcedStartTimestampMs = null;
+          lockNextUpcomingSlotOnStartup();
+          tickMainLoop();
+        });
+
+        document.getElementById("btnForceEndScreen").addEventListener("click", function () {
+          timeMode = "FORCE_FINAL";
+          tickMainLoop();
+        });
+
+        document.getElementById("btnResetProgress").addEventListener("click", function () {
+          try {
+            sessionStorage.removeItem(LESSON_META.StorageKey);
+          } catch (err) {}
+          appState = createFreshState();
+          saveState();
+          activeStageIndex = -1;
+          if (timeMode === "FORCE_LESSON") {
+            forcedStartTimestampMs = Date.now();
+          }
+          tickMainLoop();
+        });
+
+        const jumpContainer = document.getElementById("teacherStageJump");
+        jumpContainer.innerHTML = STAGES_CONFIG.map(function (s, idx) {
+          return (
+            '<button type="button" data-jump="' + idx + '" class="bg-slate-800 hover:bg-blue-600 text-white text-xs font-bold py-1.5 rounded-lg border border-slate-700 transition cursor-pointer">' +
+              'Эт. ' + s.id +
+            '</button>'
+          );
+        }).join("");
+
+        const jumpBtns = jumpContainer.querySelectorAll("button[data-jump]");
+        for (let i = 0; i < jumpBtns.length; i++) {
+          jumpBtns[i].addEventListener("click", function () {
+            const idx = parseInt(this.getAttribute("data-jump"), 10);
+            appState.totalPausedMs = 0;
+            appState.isPaused = false;
+            appState.pauseStartedAtMs = null;
+            saveState();
+            timeMode = "FORCE_LESSON";
+            forcedStartTimestampMs = Date.now() - STAGES_CONFIG[idx].startOffsetSec * 1000;
+            activeStageIndex = -1;
+            tickMainLoop();
+          });
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        applyStaticMetaLabels();
+        initControls();
+        tickMainLoop();
+        setInterval(tickMainLoop, 1000);
+      });
+    })();
+  </script>
+</body>
+</html>
